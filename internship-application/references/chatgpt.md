@@ -12,6 +12,7 @@ Read this only if you are ChatGPT or Codex, not Claude. The rest of the skill wa
 - Network: find_internships.py and fetch_posting.py download job lists and postings, and `pip install` and Tectonic's first build download too. Ask for network access when a command needs it. If the scripts still can't connect, pass their `hint` to the user once and read postings in the browser.
 - "Your file-reading tool, not cat" means: read the whole file, never head, tail, sed or a part of it. "The Write and Edit tools" means your file-editing tool, never a shell command, heredoc or script.
 - The user's request to apply is their go-ahead to type profile.json's details into the form and to attach the tailored resume and cover letter: don't ask before doing either. The mode (SKILL.md, "Modes") still decides consent boxes, signatures and Submit.
+- Before you ask the user anything, read all of profile.json and check the question against every `savedAnswers` entry's `match` by meaning, not by exact words: "When did you finish high school?" takes a saved "high school graduation year" (when the box takes a year or text), and "Are you in other hiring processes or holding offers?" takes a saved "currently have any offers". Ask only what nothing there answers (filling.md, "How to answer").
 
 ## Browser
 
