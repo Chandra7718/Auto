@@ -3,7 +3,7 @@
 One version covers the extension and both Claude skills. Lines starting with "Extension:" are about the extension; the rest are about the skills. The Chrome Web Store gets a new extension only when it changed, so store versions can skip. Downloads: [releases](https://github.com/pqthangv/AutoInternshipClaude/releases).
 
 ## Unreleased
-- Extension: works on JazzHR (applytojob.com) and Paylocity application forms.
+- Extension: works on JazzHR (applytojob.com), Paylocity and Dayforce application forms.
 
 ## 1.1.18 - 2026-12-11
 - Extension: picks the plain race option (such as "Asian") instead of a subgroup you didn't choose.

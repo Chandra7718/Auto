@@ -1489,6 +1489,13 @@
   const sfList = (el) => el.tagName === 'INPUT' && (el.classList.contains('rcmpaginatedselectinput')
     || (/^\d+:_input$/.test(el.id) && /^\d+:_listSelect$/.test(el.getAttribute('aria-controls') || '')));
 
+  // Ant Design's dropdown (rc-select), on Dayforce: an input with role="combobox" inside div.ant-select. Its list opens in
+  // a separate layer at the end of the page: the listbox its aria-controls names is only for screen readers (three
+  // hidden rows around the active one, holding the option's value, often an id), and the rows a person sees are
+  // .ant-select-item-option elements beside it, of which only the ones in view exist (typing filters a long list).
+  const antSelect = (el) => (el.tagName === 'INPUT' && el.getAttribute('role') === 'combobox' ? el.closest('.ant-select, .rc-select') : null);
+  const ANT_DROPDOWN = '.ant-select-dropdown, .rc-select-dropdown';
+
   // Paylocity's Address Line 1, like Oracle's street box, is a combobox that only suggests addresses and takes any
   // text. Read as a dropdown, its wrapping label ("Address Line 1") passed for an answer already chosen, and the
   // street was never typed. A suggestion box has no list behind a button: neither it nor a wrapper has aria-haspopup.
@@ -1508,6 +1515,9 @@
     // SuccessFactors' lists too (juic "paginated picklist": an input with "No Selection" as its placeholder and an
     // arrow button beside it); the list opens on a click on the input itself, never on its wrapper.
     if (el.classList.contains('cx-select-input') || el.classList.contains('c-spl-input') || sfList(el)) return isVisible(el) ? el : null;
+    // Ant Design (Dayforce) shows the choice beside the input, in its selector, which has no text until one is made.
+    const ant = antSelect(el);
+    if (ant) { const sel = ant.querySelector('.ant-select-selector, .rc-select-selector') || ant; return isVisible(sel) ? sel : null; }
     let fallback = null;
     for (let n = el.parentElement, i = 0; n && i < 6; i++, n = n.parentElement) {
       if (controlCount(n) > 1 || n.querySelector('label')) break;
@@ -1621,6 +1631,14 @@
     const id = listId || el.getAttribute('aria-controls') || el.getAttribute('aria-owns')
       || (pop && (pop.getAttribute('aria-owns') || pop.getAttribute('aria-controls')));
     if (id) { const n = byId(el, id); if (n) lists = [n]; }
+    if (antSelect(el)) { // the rows in view, beside the screen-reader list (see antSelect)
+      const dd = lists[0] && lists[0].closest(ANT_DROPDOWN);
+      if (!dd || !isVisible(dd)) return null;
+      const out = [...dd.querySelectorAll('.ant-select-item-option, .rc-select-item-option')]
+        .filter((o) => !/-option-disabled\b/.test(o.className))
+        .map((o) => ({ el: o, text: (o.getAttribute('title') || o.textContent || '').replace(/\s+/g, ' ').trim(), val: null }));
+      return out.length ? out : null;
+    }
     if (!lists.length) lists = shownLists().filter((l) => !(before && before.has(l)));
     const out = [];
     for (const l of lists) {
@@ -1669,7 +1687,7 @@
     await waitFor(gone, 300);
   }
 
-  const listOf = (options) => (options && options[0] ? options[0].el.closest('[role="listbox"], [role="grid"], [role="list"]') : null);
+  const listOf = (options) => (options && options[0] ? options[0].el.closest(`[role="listbox"], [role="grid"], [role="list"], ${ANT_DROPDOWN}`) : null);
 
   // d: { el (the input or button), box (the visible control), res (your answer) }
   // Returns { text } of the option chosen, or { options } (the choices seen) when it couldn't choose.
@@ -2078,8 +2096,8 @@
     const groups = new Map();
     const checkGroups = new Map();
     const dropdowns = [];
-    // SuccessFactors lists that are locked until an earlier one is chosen ("Address State / Province" opens once
-    // "Address Country" has a value): tried after the other dropdowns, if they're open by then.
+    // SuccessFactors and Dayforce lists that are locked until an earlier one is chosen ("Address State / Province" opens
+    // once "Address Country" has a value): tried after the other dropdowns, if they're open by then.
     const later = [];
     const typed = []; // text boxes filled in the first pass, checked again at the end
     const named = tidyWorkdayName(p, stats); // Workday's cut-short first name, before the boxes are read below
@@ -2092,8 +2110,11 @@
       if (type === 'radio') { if (!el.disabled) addToGroup(groups, el); continue; }
       if (type === 'checkbox') { if (!el.disabled) addToGroup(checkGroups, el); continue; }
       if (type === 'file') { attachResume(el, resume, stats, state); continue; }
-      if (tag === 'INPUT' && !FILLABLE_TYPES.has(type)) continue;
-      if (el.disabled) { if (sfList(el)) later.push(el); continue; }
+      // Ant Design's dropdown input (Dayforce) is type="search" with role="combobox"; a site's own search box isn't. The
+      // one in the page's header is Dayforce's language picker, not a question.
+      if (tag === 'INPUT' && !FILLABLE_TYPES.has(type)
+        && !(type === 'search' && antSelect(el) && !el.closest('header, nav, [role="banner"], [role="navigation"]'))) continue;
+      if (el.disabled) { if (sfList(el) || antSelect(el)) later.push(el); continue; }
       // React-Select adds a hidden copy of each required dropdown (aria-hidden, opacity 0) so the browser's
       // own "required" check works. Nobody fills it, but counting it listed every Greenhouse dropdown twice
       // in the report, once as an unlabeled "Select..." text box.
@@ -2208,8 +2229,12 @@
         unlocked = true;
         await wait(500); // the site unlocks them after the earlier pick
         for (const el of later) {
-          const box = !el.disabled && comboBox(el);
-          if (box && !box.hasAttribute(MARK)) dropdowns.push({ el, box, res: answerFor(p, labelFor(el), hintsFor(el), el, 'select', counters), raw: rawLabel(el) });
+          const box = comboBox(el);
+          if (!box || box.hasAttribute(MARK)) continue;
+          const raw = rawLabel(el);
+          if (!el.disabled) dropdowns.push({ el, box, res: answerFor(p, labelFor(el), hintsFor(el), el, 'select', counters), raw });
+          // Still locked (a school's State while its Country is left for you): listed, so it isn't missed.
+          else noteLeft(box, stats, raw, 'custom dropdown', { note: 'opens once the question before it is answered', required: isRequired(el, raw) });
         }
         if (i === dropdowns.length) break;
       }

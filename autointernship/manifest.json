@@ -23,7 +23,8 @@
     "https://*.sapsf.eu/*",
     "https://*.ns2cloud.com/*",
     "https://*.applytojob.com/*",
-    "https://recruiting.paylocity.com/*"
+    "https://recruiting.paylocity.com/*",
+    "https://jobs.dayforcehcm.com/*"
   ],
   "background": { "service_worker": "background.js" },
   "content_scripts": [
@@ -52,7 +53,8 @@
         "https://*.ns2cloud.com/career*",
         "https://*.ns2cloud.com/portalcareer*",
         "https://*.applytojob.com/apply*",
-        "https://recruiting.paylocity.com/Recruiting/Jobs/*"
+        "https://recruiting.paylocity.com/Recruiting/Jobs/*",
+        "https://jobs.dayforcehcm.com/*"
       ],
       "js": ["bridge.js"],
       "all_frames": true,
