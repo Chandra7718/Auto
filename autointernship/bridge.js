@@ -212,9 +212,10 @@
     // Work descriptions the site copied badly from the resume (see tidyDescription in autofill.js). Said in
     // full, because the record should mention it and Claude can't see the whole box otherwise.
     if (tidied.length) {
-      lines.push('', 'Tidied (the site copied these badly from the resume):', ...tidied.map((t) => {
+      lines.push('', 'Tidied (put in badly by the site or the browser):', ...tidied.map((t) => {
         const what = [t.removed && `removed "${cut(t.removed, 120)}"`, t.joined && `joined ${t.joined} broken line${t.joined > 1 ? 's' : ''}`,
-          t.now != null && `"${cut(t.was, 40)}" → "${cut(t.now, 40)}"`]; // phone format (tidyPhone), first name (tidyWorkdayName)
+          // phone format (tidyPhone), first name (tidyWorkdayName); emptied: Taleo's stray email (tidyStrayEmail)
+          t.now === '' ? `emptied "${cut(t.was, 40)}"` : t.now != null && `"${cut(t.was, 40)}" → "${cut(t.now, 40)}"`];
         return `- ${cut(t.label, 60)}: ${what.filter(Boolean).join('; ')}`;
       }));
     }
@@ -261,8 +262,14 @@
      iCIMS address, and Claude's page tools can't see inside a frame: not the fields, not this report, not
      the signature box or Submit. The address of that frame isn't readable from the page either. So the
      frame tells the page above it, through background.js, and the page shows a link to the form's own
-     address just above the frame. Opened that way the form is an ordinary page, Fill button included. */
-  const FRAMED_FORM = () => window !== window.top && /\.icims\.com$/.test(location.hostname) && location.pathname.startsWith('/forms');
+     address just above the frame. Opened that way the form is an ordinary page, Fill button included.
+     iCIMS's job portal does the same with whole steps (Candidate Profile, questions) after a sign-in: the step
+     sits in "iCIMS Content iFrame" (/jobs/<id>/...), and a new tab opened at the step's address went back to the
+     login page for a new candidate (Panasonic, 2026-12-15). So such a frame gets a link too: its own address in
+     iCIMS's plain mobile view (background.js), in the same visit. A forms frame's link wins over it. */
+  const ICIMS_PORTAL = /^\/jobs\/\d+\//;
+  const FRAMED_FORM = () => window !== window.top && /\.icims\.com$/.test(location.hostname)
+    && (location.pathname.startsWith('/forms') || ICIMS_PORTAL.test(location.pathname));
   let told = 0;       // tries at telling the page above (in a framed form)
   let openLink = null; // the link (on the page above)
 
@@ -276,7 +283,10 @@
     } catch (_) { /* the extension was reloaded; nothing to do */ }
   }
 
+  const formsLink = (u) => { try { return new URL(u).pathname.startsWith('/forms'); } catch (_) { return false; } };
+
   function showOpenLink(url) {
+    if (openLink && openLink.isConnected && formsLink(openLink.href) && !formsLink(url)) return; // the form's own page first
     if (!openLink) {
       openLink = document.createElement('a');
       openLink.id = 'autointernship-open-frame';

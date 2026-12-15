@@ -98,7 +98,7 @@ class Closed(Failed):
 ALLOW = ['boards.greenhouse.io', 'job-boards.greenhouse.io', 'boards-api.greenhouse.io', 'jobs.ashbyhq.com', 'api.ashbyhq.com',
          'api.lever.co', 'api.smartrecruiters.com', 'ats.rippling.com', '*.myworkdayjobs.com', '*.myworkdaysite.com', '*.oraclecloud.com',
          '*.icims.com', 'www.atlassian.com', 'www.amazon.jobs', 'lifeattiktok.com', 'jobs.bytedance.com', 'www.metacareers.com',
-         'apply.workable.com', 'recruiting.paylocity.com', '*.applytojob.com']
+         'apply.workable.com', 'recruiting.paylocity.com', '*.applytojob.com', '*.taleo.net', 'jobs.dover.com']
 
 
 # Being a polite client is what keeps these lookups from being blocked: say what we are, never send more than
@@ -212,8 +212,8 @@ def money(n, currency='USD'):
 # Fields every application has. The extension fills these, so listing them would only add reading. The cover
 # letter isn't one of them: the extension never attaches it, and Claude writes one for it (cover_letter() below).
 STANDARD = re.compile(r'^((preferred |legal |full )?(first |last )?name|e ?mail( address)?|phone( number)?|mobile( phone)?|'
-                      r'resume|cv|resume cv|(linkedin|github|portfolio|personal website|website|websites|'
-                      r'other website)( profile| url| link)?|(other |additional )?links?|location( city)?|city|current location)$')
+                      r'resume|cv|resume cv|(resume|cv) upload|(linkedin|github|portfolio|personal website|website|websites|'
+                      r'other website)( profile)?( url| link)?|(other |additional )?links?|location( city)?|city|current location)$')
 
 
 def question(label, required, kind, options=None):
@@ -530,6 +530,45 @@ def workable(p):
             'consent': [], 'form_note': '', 'form_read': form_read}
 
 
+DOVER_KIND = {'SHORT_ANSWER': 'text', 'LONG_ANSWER': 'text box', 'MULTIPLE_CHOICE': 'choice', 'FILE_UPLOAD': 'file'}
+DOVER_PLACE = {'REMOTE': 'remote', 'HYBRID': 'hybrid', 'IN_OFFICE': 'on site'}
+
+
+def dover(p):
+    """Dover's job boards (jobs.dover.com/<company>/<id>; app.dover.io/apply/job/<id> leads there). The page is drawn
+    from Dover's public job data, the call its own page makes, which also lists the form's questions. A removed
+    posting answers 404, a closed one says active: false."""
+    j = get(f"https://jobs.dover.com/api/v1/inbound/application-portal-job/{p['id']}", gone=True)
+    if j.get('active') is False:
+        raise Closed('closed: the site says this posting is no longer open.')
+    places = []
+    for l in j.get('locations') or []:
+        name = (l.get('location_option') or {}).get('display_name') or l.get('name') or ''
+        how = DOVER_PLACE.get(l.get('location_type'))
+        if name:
+            places.append(f'{name} ({how})' if how else name)
+    c = j.get('compensation') or {}
+    pay = ''
+    if c.get('lower_bound'):
+        cur, lo, hi = c.get('currency_code') or 'USD', c['lower_bound'], c.get('upper_bound')
+        pay = money(lo, cur) + ('' if hi in (None, lo) else ' to ' + money(hi, cur))
+        per = {'YEARLY': 'year', 'HOURLY': 'hour', 'MONTHLY': 'month'}.get(c.get('salary_range_type'))
+        pay += f' per {per}' if per else ''
+    questions = []
+    for q in j.get('application_questions') or []:
+        if q.get('hidden'):
+            continue
+        kind = DOVER_KIND.get(q.get('input_type'), str(q.get('input_type') or '').lower())
+        if kind == 'choice' and (q.get('max_selections') or 1) > 1:
+            kind = 'choose any'
+        questions.append(question(q.get('question'), q.get('required'), kind, q.get('multiple_choice_options')))
+    company = j.get('client_name') or ''
+    return {'company': company or 'Dover employer', 'company_from_url': not company, 'role': j.get('title'),
+            'location': '; '.join(places), 'deadline': '', 'pay': pay, 'posted': day(j.get('created')),
+            'description': md(j.get('user_provided_description') or ''), 'questions': [q for q in questions if q],
+            'self_id': [], 'consent': [], 'form_note': '', 'form_read': True}
+
+
 def paylocity(p):
     """A Paylocity job page: the posting is in the page itself (title, location, then "Description",
     "Requirements" sections), and a removed one redirects to Jobs/JobNotFound ("that job does not exist or is not
@@ -586,6 +625,61 @@ def successfactors(body, final):
             'description': section_text(inner_html(body, m)), 'questions': [], 'self_id': [], 'consent': [], 'form_note': ''}
 
 
+TALEO_DATE = re.compile(r'^([A-Z][a-z]{2}) (\d{1,2}), (20\d{2})\b')
+TALEO_PLACE = re.compile(r'^(United States|USA|US|[A-Z][a-z]+( [A-Z][a-z]+)*)-[A-Za-z][^-<]*-[A-Za-z]')  # country-state-city[-street]
+
+
+def taleo(p):
+    """A Taleo career section's job page (<company>.taleo.net/careersection/<section>/jobdetail.ftl?job=N). Its
+    fields aren't in the HTML: the page keeps them in a hidden "initialHistory" value, split by "!|!", with the
+    posting's HTML parts marked "!*!" (each part twice) and the other fields (place, organization, schedule,
+    dates) after them. Some sites escape ":" as "\\:", others write it all percent-encoded. A page without it
+    (Textron 342925, which a batch couldn't read either, 2026-11-21) goes to the browser."""
+    final, body = page(p['url'])
+    m = re.search(r'(?is)<input\b[^>]*\bid="initialHistory"[^>]*\bvalue="([^"]*)"', body)
+    if not m or 'requisitionDescriptionInterface' not in m.group(1):
+        raise Failed("couldn't read this Taleo page. Open it in the browser.")
+    raw = html.unescape(m.group(1))
+
+    def text(s):
+        s = urllib.parse.unquote(s) if re.search(r'%[0-9A-Fa-f]{2}', s) else s
+        return s.replace('\\:', ':').replace('\\\\', '\\')
+
+    parts = [text(x) for x in raw.split('!|!')]
+    og = re.search(r'(?is)<meta[^>]+property="og:title"[^>]+content="([^"]*)"', body)
+    role = text(html.unescape(og.group(1))).strip() if og else (parts[12].strip() if len(parts) > 12 else '')
+    desc, fields = [], []
+    end = next((i for i in range(8, len(parts)) if parts[i].startswith('Submission for the position')), len(parts))
+    for x in parts[13:end]:
+        if x.startswith('!*!'):
+            if not desc or desc[-1] != x:
+                desc.append(x)
+        elif x.strip() and (not fields or fields[-1] != x.strip()):
+            fields.append(x.strip())
+    if not desc:
+        raise Failed("couldn't read this Taleo page. Open it in the browser.")
+    place = next((f for f in fields if TALEO_PLACE.match(f) and '<' not in f), '')
+    if place:  # "United States-Massachusetts-Boston-10 Park Plaza"
+        bits = place.split('-')
+        place = ', '.join(reversed(bits[1:3])) + (f', {bits[0]}' if bits[0] not in ('United States', 'USA', 'US') else '')
+    posted = deadline = ''
+    for f in fields:
+        d = TALEO_DATE.match(f)
+        if d:
+            when = dt.datetime.strptime(' '.join(d.groups()), '%b %d %Y').date()
+            if when <= dt.date.today():
+                posted = posted or when.isoformat()
+            else:
+                deadline = deadline or when.isoformat()
+    t = re.search(r'(?is)<title>(.*?)</title>', body)
+    company = plain(t.group(1)).rpartition(' - ')[2].strip() if t and ' - ' in plain(t.group(1)) else ''
+    host = urllib.parse.urlparse(final).netloc.lower().split('.')[0]
+    return {'company': company or host.title(), 'company_from_url': not company, 'role': role, 'location': place,
+            'deadline': deadline, 'pay': '', 'posted': posted,
+            'description': '\n\n'.join(section_text(x[3:]) for x in desc), 'questions': [], 'self_id': [], 'consent': [],
+            'form_note': 'Taleo shows its application questions only after sign-in, so none are listed here.'}
+
+
 def json_ld_posting(body):
     """The schema.org JobPosting that many career sites put in their pages for search engines (Meta, iCIMS, Jibe,
     Eightfold, Paylocity on 2026-11-08), or None."""
@@ -630,7 +724,10 @@ def ld_place(loc):
         return a
     country = a.get('addressCountry')
     country = country.get('name') if isinstance(country, dict) else country
-    return ', '.join(str(x) for x in (a.get('addressLocality'), a.get('addressRegion'), country) if x)
+    region = str(a.get('addressRegion') or '')
+    if country:  # Eightfold writes the region as "AL,US"
+        region = re.sub(rf'\s*,\s*{re.escape(str(country))}$', '', region)
+    return ', '.join(str(x) for x in (a.get('addressLocality'), region, country) if x)
 
 
 def from_json_ld(j, url):
@@ -879,6 +976,12 @@ def parse(url):
     if host == 'apply.workable.com':
         m = re.match(r'/([^/]+)/j/([0-9A-Za-z]+)', path)
         return 'workable', m and {'account': m.group(1), 'shortcode': m.group(2).upper()}
+    # Taleo's career sections; Taleo Business Edition (*.tbe.taleo.net) pages carry JobPosting data, read as 'other'.
+    if host.endswith('.taleo.net') and not host.endswith('.tbe.taleo.net') and re.search(r'/careersection/[^/]+/jobdetail\.ftl$', path):
+        return 'taleo', (q.get('job') or [None])[0] and {'url': url.strip()}
+    if host in ('jobs.dover.com', 'app.dover.io'):
+        m = re.search(r'/' + uuid + r'(?:/|$)', path)
+        return 'dover', m and {'id': m.group(1).lower()}
     if host == 'recruiting.paylocity.com':
         m = re.search(r'/Recruiting/Jobs/(?:Details|Apply)/(\d+)', path, re.I)
         return 'paylocity', m and {'id': m.group(1)}
@@ -892,7 +995,7 @@ ATLASSIAN_ICIMS = {'careers-americas.icims.com', 'campus-americas.icims.com'}
 
 SITES = {'greenhouse': greenhouse, 'ashby': ashby, 'lever': lever, 'workday': workday,
          'smartrecruiters': smartrecruiters, 'rippling': rippling, 'oracle': oracle, 'atlassian': atlassian,
-         'icims': icims, 'amazon': amazon, 'bytedance': bytedance, 'workable': workable, 'paylocity': paylocity,
+         'icims': icims, 'amazon': amazon, 'bytedance': bytedance, 'workable': workable, 'paylocity': paylocity, 'taleo': taleo, 'dover': dover,
          'other': other}
 
 
@@ -975,16 +1078,19 @@ UNRESTRICTED = re.compile(r'\b(unrestricted|without (any )?restrictions?)\b[^.]{
 # 2026-11-22), whose title ("Workplace AI Intern") reads as AI work. Only ever a check: main reads the posting.
 SELF_KIND = re.compile(r'\b(pre-?sales|sales|marketing|business development|account management|recruiting)\s+(internships?|interns?|role|position)\b')
 NO_SPONSOR = re.compile(r'\b(not|unable to|cannot|won\'?t|will not|does not|do not)\b[^.]{0,40}\bsponsor')
-GRAD_ONLY = re.compile(r'\b(ph\.?\s?d|doctoral|doctorate|master[\'’]?s|mba|graduate (degree|program|student)s?)\b')
+GRAD_ONLY = re.compile(r'\b(ph\.?\s?d|doctoral|doctorate|master[\'’]?s|mba|graduate (degree|program|student)s?|post[- ]?graduates?)\b')  # not "post-graduation"
 UNDERGRAD = re.compile(r'\b(bachelor\w*|undergrad\w*|bs|ba|bsc|beng|bachelors|baccalaureate|freshm[ae]n|sophomores?|juniors?|seniors?)\b'
                        r'|\b(college|university)\b[^.]{0,20}\bor (an? )?(master|ph\.?d|graduate|doctoral)')
+# "Currently pursuing or recently completed an advanced degree in ... with preference of a PhD" (Cotiviti, 2026-12-13): the
+# advanced degree is the requirement, whatever the sentence prefers within it, so a preference word doesn't cancel it.
+ADVANCED = re.compile(r'\b(pursuing|enrolled in|completed|completion of|hold|holding|have)\b[^.]{0,30}\b(an? )?(advanced|post[- ]?graduate|graduate[- ]level) degree\b')
 ENROLLED = re.compile(r'\b(enrolled|pursuing|in the process of obtaining|working towards?|candidates?|students?)\b')
 # Who the posting is for, without "must" or "required": a qualification line that starts "Pursuing a Master's or PhD
 # in ..." (Medpace), "Actively pursuing a graduate degree" (Waters), "Candidates should be pursuing a Ph.D." (Analog
 # Devices), "We're looking for Master's and PhD students" (HPE Labs). Nine of twenty graduate-only postings the user
 # skipped by 2026-12-09 had passed the screen as ok this way.
 SEEKS = re.compile(r'^(currently |actively )?(pursuing|enrolled|working towards?)\b|\b(candidates|applicants|you|students)\s+(should|must|will)\s+be\b'
-                   r'|\b(looking for|seeking)\b[^.]{0,40}\bstudents\b')
+                   r'|\b(looking for|seeking|welcome|welcoming)\b[^.]{0,40}\b(students|post[- ]?graduates)\b')  # "We welcome postgraduates, researchers, PhD students"
 # Words that name hardware work in a posting's text. A title that names no kind of role ("Systems Engineering Intern",
 # "Engineering Internship") whose text names more of these than software or data words (SOFT_WORDS) reads like a
 # hardware role: a check for main, never a skip. Calibrated on the 1,423 saved postings of 2026-12-09: of the 136
@@ -994,7 +1100,16 @@ SEEKS = re.compile(r'^(currently |actively )?(pursuing|enrolled|working towards?
 HARD_WORDS = re.compile(r'\b(verilog|systemverilog|vhdl|rtl|fpga|asic|cadence|spice|pcb|oscilloscopes?|soldering|circuits?|analog|'
                         r'electrical engineering|mechanical engineering|wafers?|tape-?out|uvm|timing closure|signal integrity|schematics?|'
                         r'lab equipment|test benches|test bench|rf|antennas?|semiconductors?|solidworks|cad|labview|plc|multimeters?|'
-                        r'power electronics|microcontrollers?|electronics|silicon|transistors?|hardware)\b')
+                        r'power electronics|microcontrollers?|electronics|silicon|transistors?|hardware|'
+                        # shop and field work (7-Eleven's robot building, Echodyne's drone flight tests, 2026-12-15). Not optics, lasers or
+                        # fabrication: KLA's company text names them on its software postings.
+                        r'cnc|machining|3d print\w*|mechatronics|electromechanical|clean ?rooms?|wet[- ]labs?|radar|drones?|flight tests?|'
+                        r'aerospace engineering)\b')
+# Hands-on lab and shop work. A title that fits only through a loose word ("Robotics Engineering Intern") is checked
+# only when its posting names three of these: company text names a few hardware words on many software postings.
+SHOP_WORDS = re.compile(r'\b(lasers?|optics|cnc|machining|fabrication|3d print\w*|mechatronics|electromechanical|clean ?rooms?|'
+                        r'wet[- ]labs?|drones?|flight tests?|soldering|oscilloscopes?|multimeters?|solidworks|test benche?s?|'
+                        r'lab equipment|machine tools?)\b')
 SOFT_WORDS = re.compile(r'(?<![\w+#])(python|java|javascript|typescript|c\+\+|c#|golang|rust|sql|react|node\.?js|kubernetes|docker|aws|azure|'
                         r'gcp|linux|git|apis?|back-?end|front-?end|full[- ]stack|software|machine learning|deep learning|pytorch|'
                         r'tensorflow|data pipelines?|etl|spark|pandas|numpy|llms?|algorithms?|computer science|coding|programming|'
@@ -1002,14 +1117,23 @@ SOFT_WORDS = re.compile(r'(?<![\w+#])(python|java|javascript|typescript|c\+\+|c#
 
 
 def reads_hardware(p, st):
-    """(check, why, sentence) when an unclear title's posting names more hardware than software or data words."""
+    """(check, why, sentence) when an unclear title's posting names more hardware than software or data words. A title
+    that fits only through a loose word counts as unclear too: 7-Eleven's "Robotics Engineering Intern" was a
+    fabrication role (2026-12-15)."""
     wanted = st.get('wanted')
-    if not wanted or 'hardware' in wanted or fi.listing_fits(p['role'], p.get('url'), wanted) is not None:
+    if not wanted or 'hardware' in wanted:
+        return None
+    fit = fi.listing_fits(p['role'], p.get('url'), wanted)
+    strong, weak = fi.role_kinds(p['role'])
+    loose = bool(fit and not strong and weak & wanted)
+    if fit is not None and not loose:
         return None
     text = html.unescape(p['description'] or '').lower()
     hard = sorted({m.group(0) for m in HARD_WORDS.finditer(text)})
     soft = {m.group(0) for m in SOFT_WORDS.finditer(text)}
     if len(hard) < 3 or len(hard) <= len(soft):
+        return None
+    if loose and len({m.group(0) for m in SHOP_WORDS.finditer(text)}) < 3:
         return None
     best = max((s for s, _, _ in sentences(html.unescape(p['description'] or ''))), key=lambda s: len(set(HARD_WORDS.findall(s.lower()))), default='')
     return ('check', f"reads like a hardware role ({', '.join(hard[:6])}; {len(soft)} software or data words)", best)
@@ -1378,7 +1502,7 @@ def screen(p, st):
     undergrad = st['degree'] in ("Bachelor's", "Associate's")
 
     title = undotted(p['role'] or '').lower()
-    if undergrad and (GRAD_ONLY.search(title) or fi.graduate_title(title)) and not UNDERGRAD.search(title):
+    if undergrad and (GRAD_ONLY.search(title) or fi.graduate_title(title) or fi.RESEARCH_SCIENTIST.search(title)) and not UNDERGRAD.search(title):
         hits.append(('skip', 'graduate-only role', p['role']))  # "Evaluation Analytics Graduate Intern" (Highmark)
     early = title_early(p['role'], st)
     if early:
@@ -1502,6 +1626,9 @@ def screen(p, st):
         elif (undergrad and ENROLLED.search(low) and GRAD_ONLY.search(low) and not UNDERGRAD.search(low) and not maybe
               and not preferred and not may and not re.search(r'\balso\b', low) and (needed or 'currently' in low or SEEKS.search(low))):
             hits.append(('check', 'degree level', s))
+        elif (undergrad and ADVANCED.search(low) and not UNDERGRAD.search(low) and not preferred and not may
+              and not re.search(r'\bor (an? )?(advanced|post[- ]?graduate|graduate[- ]level) degree', low)):  # "a four year or advanced degree"
+            hits.append(('check', 'degree level', s))
         elif st['below_senior'] is False and st['sponsor'] and NO_SPONSOR.search(low):
             hits.append(('check', 'sponsorship', s))
         hits += start_dates(low, s, preferred, False)  # the Preferred check below demotes it
@@ -1623,7 +1750,8 @@ def cover_letter(site, p):
 
 
 SOURCE = {'other': 'the posting page', 'icims': 'the iCIMS posting page', 'amazon': 'the Amazon posting page',
-          'bytedance': 'the posting page', 'atlassian': "Atlassian's public job list", 'paylocity': 'the Paylocity posting page'}
+          'bytedance': 'the posting page', 'atlassian': "Atlassian's public job list", 'paylocity': 'the Paylocity posting page',
+          'taleo': 'the Taleo posting page'}
 
 
 def as_markdown(url, site, p):

@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "AutoInternship",
-  "version": "1.1.20",
+  "version": "1.1.21",
   "description": "Fill job applications from your saved profile, then hand the rest to Claude.",
   "permissions": ["storage", "activeTab", "scripting"],
   "host_permissions": [
@@ -24,7 +24,13 @@
     "https://*.ns2cloud.com/*",
     "https://*.applytojob.com/*",
     "https://recruiting.paylocity.com/*",
-    "https://jobs.dayforcehcm.com/*"
+    "https://jobs.dayforcehcm.com/*",
+    "https://*.taleo.net/*",
+    "https://jobs.dover.com/*",
+    "https://app.dover.io/*",
+    "https://*.eightfold.ai/*",
+    "https://ats.rippling.com/*",
+    "https://*.avature.net/*"
   ],
   "background": { "service_worker": "background.js" },
   "content_scripts": [
@@ -54,7 +60,14 @@
         "https://*.ns2cloud.com/portalcareer*",
         "https://*.applytojob.com/apply*",
         "https://recruiting.paylocity.com/Recruiting/Jobs/*",
-        "https://jobs.dayforcehcm.com/*"
+        "https://jobs.dayforcehcm.com/*",
+        "https://*.taleo.net/careersection/*",
+        "https://*.tbe.taleo.net/*",
+        "https://jobs.dover.com/*",
+        "https://app.dover.io/apply/*",
+        "https://*.eightfold.ai/careers*",
+        "https://ats.rippling.com/*/jobs/*",
+        "https://*.avature.net/*"
       ],
       "js": ["bridge.js"],
       "all_frames": true,

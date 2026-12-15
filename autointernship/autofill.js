@@ -4,7 +4,8 @@
    It reads your profile from chrome.storage.local, fills the fields it recognizes, never
    overwrites anything that already has a value (except tidying work descriptions, the phone number and a
    cut-short first name Workday copied badly from your resume, see tidyDescription, tidyPhone and
-   tidyWorkdayName), and outlines fields on the page:
+   tidyWorkdayName, and emptying the email the browser typed into odd boxes on Taleo, see tidyStrayEmail),
+   and outlines fields on the page:
      solid green  = filled from your profile
      dashed amber = still empty, for you or Claude
    fill() also returns a report for Claude: each field it filled with the value now on the page,
@@ -21,8 +22,9 @@
   const DEFAULT_KINDS = ['text', 'select'];
   const YESNO_KINDS = ['text', 'select', 'radio'];
 
-  // Never auto-filled. These get an amber outline so you (or Claude, with your OK) handle them.
-  const SENSITIVE = /\b(ssn|social security|social insurance|national insurance|tax id|passport|driver'?s? licen[cs]e|date of birth|birth ?date|dob|bank|routing|account number|credit card|card number|cvv|password)\b/;
+  // Never auto-filled. These get an amber outline so you (or Claude, with your OK) handle them. Taleo's pages
+  // include its security questions, whose answers are yours to choose ("favorite school" would get your school).
+  const SENSITIVE = /\b(ssn|social security|social insurance|national insurance|tax id|passport|driver'?s? licen[cs]e|date of birth|birth ?date|dob|bank|routing|account number|credit card|card number|cvv|password|security (question|answer)s?|secret (question|answer)s?)\b/;
   const DEMOGRAPHIC = /\b(gender|sex|pronouns?|races?|racial|ethnicity|ethnic|hispanic|latin[oax]|veterans?|disability|disabled|sexual orientation|transgender|lgbt\w*|religion|religious|marital)\b/;
   // Demographic questions are never filled from RULES or saved answers. The voluntary self-identification
   // questions (gender, pronouns, Hispanic or Latino, race, veteran status, disability, LGBTQ+, transgender
@@ -45,7 +47,9 @@
   const STATEMENT = /^\W*(i|we),? (hereby |have read and |fully |further |also )?(certify|agree|understand|acknowledge|attest|authori[sz]e|consent|declare|affirm|confirm|accept|warrant)\b/;
   // Fields that ask about someone else (a referrer, a manager) rather than you.
   const NOT_SELF = /\b(refer\w*|reference|emergency|manager|supervisor|recruiter|parent|guardian|spouse|company|employer|school|hiring)\b/;
-  const NOT_PHONE = new RegExp(NOT_SELF.source + '|\\b(type|code|extension|ext)\\b');
+  // Not your phone either: a work, office or fax number (Taleo asks for Cellular, Home and Work numbers), or a second
+  // one (Taleo Business Edition's "Secondary Phone" and John Deere's "Other Phone no" got the same number again).
+  const NOT_PHONE = new RegExp(NOT_SELF.source + '|\\b(type|code|extension|ext|work|office|business|fax|secondary|alternate|alternative|other)\\b');
   // Name boxes for a name other than your current one: "Secondary Last Name" (SmartRecruiters, for a second
   // surname), "Former Last Name", "Previous Last Name", "Maiden Name", "Other names used". Your own name went
   // into them on five forms up to 2026-12-10; they stay empty for Claude, who leaves them when you have none.
@@ -248,6 +252,9 @@
   function ageQuestion(label) {
     return questionsOf(noExamples(label)).some((q) => AGE_18.test(q) && !UNDER_18.test(q));
   }
+  // "Are you 16 years or older?" (Lockheed Martin's Eightfold form): Yes when you're 18 or older; otherwise left.
+  const AGE_16 = /\b(16|sixteen) (years )?(of age |years old |yrs )?or (older|over|above)\b|\b(at least|over|older than) (the age of )?(16|sixteen) (years )?(of age|old)\b|\bage of (16|sixteen)\b/;
+  const ageQuestion16 = (label) => questionsOf(noExamples(label)).some((q) => AGE_16.test(q) && !/\bunder\b|\byounger\b|\bminors?\b/.test(q));
 
   // Government ties, asked on many finance, consulting and defense applications for anti-bribery checks:
   // "Are you, or have you been, a government official or employee?", "Is a close relative a public official?".
@@ -302,7 +309,7 @@
     { re: /\blast ?name\b|\bsurname\b|\bfamily ?name\b/, ac: ['family-name'], max: 60, not: NOT_OWN_NAME, name: true, value: (p) => p.lastName },
     { re: /^(your |full |legal |candidate |applicant )?(full )?(legal )?name$/, ac: ['name'], max: 40, not: NOT_OWN_NAME, name: true, value: (p) => [p.firstName, p.lastName].filter(Boolean).join(' ') },
     { re: /\be[ -]?mail\b/, ac: ['email'], type: 'email', max: 80, not: NOT_SELF, value: (p) => p.email },
-    { re: /\b(phone|mobile|cell|telephone)\b/, ac: ['tel', 'tel-national'], type: 'tel', max: 60, not: NOT_PHONE, value: (p) => p.phone },
+    { re: /\b(phone|mobile|cell|cellular|telephone)\b/, ac: ['tel', 'tel-national'], type: 'tel', max: 60, not: NOT_PHONE, value: phoneValue },
     { re: /\blinked ?in\b/, max: 100, url: true, value: (p) => p.linkedin },
     { re: /\bgit ?hub\b/, max: 100, url: true, value: (p) => p.github },
     { re: /\bportfolio\b|\bpersonal (web ?)?site\b|^(personal |your )?web ?site( url)?$|\bhomepage\b|^other (web ?site|url|link)s?$|^urls?$|\bblog\b/, max: 80, url: true, not: /\b(linked ?in|twitter|facebook|instagram|company|employer)\b/, value: (p) => p.portfolio || p.website },
@@ -311,7 +318,8 @@
     // "Address State / Province" on SuccessFactors
     { re: /^(address )?(state|province|region)$|^(address )?state ?(\/|or) ?province$|^state of residence$/, hint: /\b(state|province|region)$/, ac: ['address-level1'], max: 40, home: true, value: (p) => p.state },
     { re: /\bzip\b|\bpostal\b|\bpost ?code\b/, ac: ['postal-code'], max: 40, home: true, value: (p) => p.postalCode },
-    { re: /\bcountry\b/, ac: ['country', 'country-name'], max: 40, not: /\b(code|phone|dial|citizen\w*|authori\w*|visa|which countr\w*|other countr\w*)\b/, home: true, value: (p) => p.country },
+    // Not where you were born or your nationality: Rippling's "What is the Country of your birth?" got the home country.
+    { re: /\bcountry\b/, ac: ['country', 'country-name'], max: 40, not: /\b(code|phone|dial|citizen\w*|authori\w*|visa|which countr\w*|other countr\w*|birth|born|nationality)\b/, home: true, value: (p) => p.country },
     // The phone's country code as a list of countries ("United States (+1)"; SuccessFactors' required
     // "Country/Region Code"). Lists only: a text box there wants digits.
     { re: /\b(country|region)\b[^?]{0,15}\b(dial(l?ing)? )?code\b|\bdial(l?ing)? code\b/, max: 40, not: /\b(postal|zip|post)\b/, home: true, kinds: ['select'], value: (p) => p.country },
@@ -352,6 +360,7 @@
     { re: /\bsponsor\w*/, max: 250, yesno: true, countryCheck: true, kinds: YESNO_KINDS, clean: sponsorText, only: isSponsorQuestion, value: sponsorQuestion },
     { re: /\b(authori[sz]ed|eligible|permitted|entitled|legally able|allowed) to work\b|\bwork authori[sz]ation\b|\bright to work\b/, max: 250, not: /\bsponsor\w*/, yesno: true, countryCheck: true, auth: true, kinds: YESNO_KINDS, value: (p, label) => (NAMES_PERMIT.test(noExamples(label)) ? null : yn(p.workAuthorized)) },
     { re: AGE_18, max: 300, yesno: true, kinds: YESNO_KINDS, only: ageQuestion, value: (p) => yn(p.atLeast18) },
+    { re: AGE_16, max: 300, yesno: true, kinds: YESNO_KINDS, only: ageQuestion16, value: (p) => (yn(p.atLeast18) === 'yes' ? 'yes' : null) },
     { re: GOVERNMENT, max: 300, not: GOVERNMENT_NOT, yesno: true, kinds: YESNO_KINDS, value: governmentAnswer },
     // A text box gets Yes only for "will you relocate?": Oracle forms also have "Length of Willing to Relocate"
     // and "Relocation Reason" boxes, which got "Yes" typed into them. Lists and radio buttons offer Yes/No
@@ -389,14 +398,18 @@
     'australia', 'new zealand', 'ireland', 'germany', 'france', 'netherlands', 'spain', 'italy', 'india', 'singapore', 'japan',
     'china', 'hong kong', 'mexico', 'brazil', 'israel', 'switzerland', 'sweden', 'poland', 'european union', 'eu', 'uae'];
 
+  // Zero-width spaces count for nothing: Dover's boxes (MUI) carry one in a hidden outline beside them, and it was
+  // read as the label, so every box there was reported with an empty-looking label.
+  const ZERO_WIDTH = /[\u200b-\u200d\u2060\ufeff]/g;
   const norm = (s) => (s || '')
+    .replace(ZERO_WIDTH, '')
     .toLowerCase()
     .replace(/\((required|optional)\)/g, ' ')
     .replace(/[*✱:]/g, ' ')
     .replace(/[’`]/g, "'")
     .replace(/\s+/g, ' ')
     .trim()
-    .replace(/\s*\brequired$/, '');
+    .replace(/(\s*\.)?\s*\brequired\.?$/, ''); // Taleo writes "First Name required." and "Zip/Postal Code . Required."
 
   const hintNorm = (s) => (s || '')
     .replace(/([a-z])([A-Z])/g, '$1 $2')
@@ -432,7 +445,7 @@
       for (const c of n.childNodes) walk(c);
     };
     walk(node);
-    return out.replace(/\s+/g, ' ').trim();
+    return out.replace(ZERO_WIDTH, '').replace(/\s+/g, ' ').trim();
   }
 
   // An id is looked up in the element's own shadow root first, then in each one around it: SmartRecruiters'
@@ -524,7 +537,9 @@
     // first, and the code is used only when there are none.
     const own = [el.getAttribute('name'), el.id].map((s) => (s || '').trim().toLowerCase());
     const codeAria = !!aria && own.includes(aria.trim().toLowerCase());
-    if (aria && !codeAria) add(aria);
+    // Nor a role's name: Rippling labels its boxes "textbox" and "Search" beside the real label (aria-labelledby).
+    const roleAria = !!aria && /^(textbox|text box|text field|input|combobox|search|select\W*)$/i.test(aria.trim());
+    if (aria && !codeAria && !roleAria) add(aria);
     const ids = el.getAttribute('aria-labelledby');
     if (ids) for (const id of ids.split(/\s+/)) { const n = byId(el, id); if (n) add(cleanText(n)); }
     let label = parts.join(' ');
@@ -540,8 +555,10 @@
   }
 
   // A label tidied for the report: no required-markers, no extra spaces, not too long.
-  const tidy = (s) => String(s || '').replace(/[*✱]/g, ' ').replace(/\((required|optional)\)/gi, ' ').replace(/\s+/g, ' ').trim().slice(0, 200);
-  const isRequired = (el, raw) => !!(el && (el.required || el.getAttribute('aria-required') === 'true')) || /[*✱]|\(required\)/i.test(raw || '');
+  // Taleo ends a required box's label with "required.", " . Required." or " . Required" (see norm).
+  const TALEO_REQUIRED = /(\s*\.\s*\brequired\.?|\s+required\.)\s*$/i;
+  const tidy = (s) => String(s || '').replace(/[*✱]/g, ' ').replace(/\((required|optional)\)/gi, ' ').replace(/\s+/g, ' ').trim().replace(TALEO_REQUIRED, '').slice(0, 200);
+  const isRequired = (el, raw) => !!(el && (el.required || el.getAttribute('aria-required') === 'true')) || /[*✱]|\(required\)/i.test(raw || '') || TALEO_REQUIRED.test(String(raw || '').trim());
 
   function hintsFor(el) {
     return [el.getAttribute('name'), el.id, el.getAttribute('data-automation-id'), el.getAttribute('data-qa'), el.getAttribute('data-testid')]
@@ -935,8 +952,10 @@
         // too, and a plain "not a veteran" comes before "not a protected veteran" (both true for a non-veteran).
         if (p.veteranStatus === 'no') {
           const VET = /\b(identify as|am|i'm) a veteran\b|\bi (have )?served\b|^(i am )?(a )?veterans?\b(?!\s*status)|\bspouses?\b|\bdependents?\b|\bfamily members?\b|\bwidow\w*/;
+          // Last, an option that joins it with declining: Lockheed Martin's Eightfold list offers only "I identify as one
+          // or more of the Classifications ..." and "I am not a protected Veteran / I prefer not to answer".
           return [has(/^no\b/, DECLINE, /\bspouses?\b|\bdependents?\b|\bfamily members?\b/), has(/\bnot a (u\.?s\.? )?veteran\b|\bdid not serve\b|\bhave not served\b|\bnever served\b/, VET, DECLINE),
-            has(/\bnot a protected veteran\b/, VET, DECLINE)];
+            has(/\bnot a protected veteran\b/, VET, DECLINE), has(/\bnot a protected veteran\b/, VET)];
         }
         if (p.veteranStatus === 'protected') return [has(/^yes\b/, DECLINE), has(/\bidentify as (one or more|a protected)\b|\bprotected veteran\b/, /\bnot\b/, DECLINE)];
         return [];
@@ -1050,11 +1069,15 @@
     return type === 'month' ? `${d.getFullYear()}-${mm}` : `${d.getFullYear()}-${mm}-${dd}`;
   }
 
-  // JazzHR starts its gender and race lists on "Decline to answer", chosen in the page's own HTML. That's the
-  // form's default, not an answer anyone gave, so the profile's answer still goes in (and with no profile answer
-  // the list is reported as left, not as already filled).
+  // JazzHR starts its gender and race lists on "Decline to answer", chosen in the page's own HTML, and Taleo starts
+  // every list (State, Primary Number) on "Not Specified", whether or not its HTML marks it chosen. That's the form's
+  // default, not an answer anyone gave, so the profile's answer still goes in (and with no profile answer the list
+  // is reported as left, not as already filled).
   const DEFAULT_DECLINE = /^(decline to (answer|state|identify|self[- ]identify)|i (don'?t|do not) wish to (answer|self[- ]identify)|prefer not to (say|answer|disclose))\b/i;
-  const pageDefault = (el, o) => el.selectedIndex === 0 && o.defaultSelected && DEFAULT_DECLINE.test(String(o.text).trim());
+  const pageDefault = (el, o) => {
+    const t = String(o.text).trim();
+    return el.selectedIndex === 0 && ((o.defaultSelected && DEFAULT_DECLINE.test(t)) || /^not specified$/i.test(t));
+  };
 
   // took: checking a box just filled, where the page's default can be the answer chosen (a profile that declines).
   function hasValue(el, took = false) {
@@ -1258,6 +1281,34 @@
     if (d.length === 10 && !s.startsWith('+')) return d;
     if (d.length === 11 && d.startsWith('1')) return d.slice(1); // "+1 415 ...", "1-415-..."
     return null;
+  }
+
+  // A phone box whose label shows the format it takes ("Cellular Number . 999-999-9999" on Taleo, which refuses
+  // anything else on Save and Continue) gets the number's ten digits in that format. Otherwise the profile's own.
+  const PHONE_FORMAT = /(\(9{3}\) ?|9{3}[-. ]?)9{3}[-. ]?9{4}/;
+  function phoneValue(p, label) {
+    const m = PHONE_FORMAT.exec(label || '');
+    const d = m && phoneDigits(p.phone);
+    if (!d) return p.phone;
+    let i = 0;
+    return m[0].replace(/9/g, () => d[i++]);
+  }
+
+  // Taleo puts a hidden "Authentication" box (User Name and Password, for confirming a changed email) on every page
+  // of its application, and Chrome's password manager types the saved user name, your email, into a visible box
+  // near it: the license Number/ID, a job's supervisor phone, the comment on an attached file (Massachusetts,
+  // 2026-12-15; the comment went out with the application). So on Taleo a box holding exactly your email whose
+  // label isn't about an email, a user name or a contact is emptied, and the report says so.
+  const TALEO = /(^|\.)taleo\.net$/.test(location.hostname);
+  const EMAIL_LABEL = /\be[ -]?mail\b|\buser ?name\b|\blog ?in\b|\bcontact\b/;
+  function tidyStrayEmail(el, raw, label, p, stats) {
+    const email = String(p.email || '').trim().toLowerCase();
+    const was = String(el.value || '').trim();
+    if (!email || was.toLowerCase() !== email || el.type === 'email' || EMAIL_LABEL.test(label)) return false;
+    setValue(el, '');
+    if (String(el.value || '').trim()) return false; // the box kept it: reported as Already filled
+    stats.tidied.push({ label: tidy(raw), was, now: '' });
+    return true;
   }
 
   // True when the box held the profile's number in another format and now holds its digits.
@@ -1479,7 +1530,13 @@
   };
 
   // What the dropdown shows right now (its chosen value or placeholder), as written and lowercased.
-  const shownRaw = (d) => String(d.el.tagName === 'BUTTON' || d.icims ? d.el.textContent : d.box === d.el ? d.el.value : cleanText(d.box)).replace(/\s+/g, ' ').trim();
+  // Eightfold's dropdown box shows the choice only as its input's value, which the box's text leaves out: every pick
+  // there read as not taken and was reported as left. So a box with no text shows its input's value.
+  const shownRaw = (d) => {
+    let t = d.el.tagName === 'BUTTON' || d.icims ? d.el.textContent : d.box === d.el ? d.el.value : cleanText(d.box);
+    if (!String(t || '').trim() && d.el.tagName === 'INPUT' && d.box !== d.el) t = d.el.value;
+    return String(t || '').replace(/\s+/g, ' ').trim();
+  };
   const shownText = (d) => norm(shownRaw(d)).slice(0, 200);
 
   // SuccessFactors' list input. It builds its list (ul role=listbox, the input's aria-controls) on the first click,
@@ -1518,9 +1575,13 @@
     // Ant Design (Dayforce) shows the choice beside the input, in its selector, which has no text until one is made.
     const ant = antSelect(el);
     if (ant) { const sel = ant.querySelector('.ant-select-selector, .rc-select-selector') || ant; return isVisible(sel) ? sel : null; }
+    // Nor a wrapper holding the box's own label (named by aria-labelledby): Rippling's Location box sits in one with
+    // its "Location *" heading, which read as a place already chosen, and the box was never filled.
+    const own = [];
+    for (const id of (el.getAttribute('aria-labelledby') || '').split(/\s+/)) { const l = id && byId(el, id); if (l) own.push(l); }
     let fallback = null;
     for (let n = el.parentElement, i = 0; n && i < 6; i++, n = n.parentElement) {
-      if (controlCount(n) > 1 || n.querySelector('label')) break;
+      if (controlCount(n) > 1 || n.querySelector('label') || own.some((l) => l !== n && n.contains(l))) break;
       if (!isVisible(n) || n.getBoundingClientRect().width < 120) continue;
       fallback = fallback || n;
       if (norm(cleanText(n))) return n;
@@ -1746,7 +1807,8 @@
       d.search = searchBox;
       // After a near match, wait for an exact one: the first page stays on screen until the results come.
       const take = (o) => { const x = choose(o); return near && !exact(x) ? null : x; };
-      const limit = searchBox ? 5000 : sfList(el) ? 3000 : 1500;
+      // Suggestions fetched as you type take a while: Rippling's places showed after about 1.4 seconds.
+      const limit = searchBox ? 5000 : 3000;
       pick = await waitFor(() => { const o = seen(); if (o) options = o; return take(o); }, limit);
       if (!pick && near) {
         // No exact match anywhere ("Bachelor of Science" against "Bachelor's Degree"): the near option is still
@@ -1773,7 +1835,8 @@
     const bare = (s) => s.replace(/\s+/g, '');
     // A text box that shows its own value (Oracle's) still holds what was typed if the pick didn't take,
     // and that can read like the option, so there a pick counts only once the list has closed.
-    const typedBox = d.typed && d.box === d.el && d.el.tagName === 'INPUT';
+    // So does a box that shows its input's value (Eightfold's, see shownRaw).
+    const typedBox = d.typed && d.el.tagName === 'INPUT' && (d.box === d.el || !norm(cleanText(d.box)));
     const took = () => {
       if (icims && !icimsChosen(d)) return false; // the hidden select is what the form sends
       if (d.box === d.el && !d.el.isConnected && d.el.id) { const n = byId(d.el, d.el.id); if (n) d.el = d.box = n; }
@@ -1869,6 +1932,13 @@
   // The question a group of radio buttons or checkboxes answers, as written on the form
   // (callers lowercase it with norm() for matching).
   function groupQuestion(radios, box) {
+    // Taleo Business Edition's "Select All That Apply..." lists: the checkboxes sit in a popup headed "Answers", and
+    // the question is the label of the box that opens it (that box is skipped in fill()).
+    const tbe = box.closest('.oracletaleocwsv2-multiselect');
+    if (tbe) {
+      const l = tbe.querySelector('label.form-label');
+      if (l && norm(cleanText(l))) return cleanText(l);
+    }
     if (box.tagName === 'FIELDSET') {
       const lg = box.querySelector('legend');
       if (lg) { const t = cleanText(lg); if (norm(t)) return t; }
@@ -1883,6 +1953,10 @@
     // Otherwise: the text around the group, minus the option labels themselves.
     const skip = new Set();
     for (const r of radios) {
+      // A choice drawn as a role="radio" wrapper around a hidden input (Rippling) carries its own words ("Yes"), which
+      // were read as the question.
+      const wrap = r.parentElement && r.parentElement.closest('[role="radio"], [role="checkbox"]');
+      if (wrap && box.contains(wrap) && wrap !== box) skip.add(wrap);
       if (r.labels && r.labels.length) for (const l of r.labels) skip.add(l);
       else {
         if (r.nextSibling) skip.add(r.nextSibling);
@@ -1913,6 +1987,10 @@
       if (prev) {
         const t = controlCount(prev) ? '' : cleanText(prev);
         if (norm(t).length >= 3 && t.length < 250) return t;
+        // A longer passage counts only by its last question: Rippling puts "Do you currently, or have you in the last 5
+        // years, worked for the US government ...?" at the head of a paragraph of details.
+        const asks = t.length >= 250 ? sentencesOf(t).filter((x) => /\?["”’']*$/.test(x)) : [];
+        if (asks.length && asks[asks.length - 1].length < 300) return asks[asks.length - 1];
         break;
       }
     }
@@ -2121,6 +2199,9 @@
       // Oracle puts a hidden copy beside each text area (aria-hidden, to size it); same treatment.
       if ((tag === 'INPUT' || tag === 'TEXTAREA') && el.getAttribute('aria-hidden') === 'true') continue;
       if (tag === 'INPUT' && el.getAttribute('data-uxi-widget-type') === 'selectinput') { noteSearchList(el, stats); continue; }
+      // Taleo Business Edition's "Select All That Apply..." box only shows what its popup's checkboxes hold; the
+      // checkboxes are the answer (see groupQuestion). "Yes" went into it on "What is your work authorization?".
+      if (tag === 'INPUT' && el.classList.contains('oracletaleocwsv2-multiselect-input')) continue;
 
       // Workday-style dropdown: a button that opens a list, showing the current choice as its text.
       if (tag === 'BUTTON') {
@@ -2160,7 +2241,10 @@
       const raw = rawLabel(el);
       const label = labelFor(el);
       const hints = hintsFor(el);
-      if (/\bsearch\b/.test(label) || hints.some((h) => /\bsearch\b/.test(h))) continue;
+      // A search box: its label says so, or its name does and it has no label of its own (Rippling names every list's
+      // box "select-search-input", and they have labels: Pronouns was skipped).
+      const labelled = (el.labels && el.labels.length) || el.hasAttribute('aria-labelledby');
+      if (/\bsearch\b/.test(label) || (!labelled && hints.some((h) => /\bsearch\b/.test(h)))) continue;
 
       if (combo) {
         const box = comboBox(el);
@@ -2189,7 +2273,9 @@
         const note = companyWithLocation(el);
         if (note) { noteLeft(el, stats, entryLabel(el, raw), 'text', { note }); continue; }
       }
-      if (hasValue(el)) { // never overwrite (Workday's copied work descriptions, phone format and first name aside)
+      // Taleo's stray email (tidyStrayEmail): emptied, then the box is treated like any empty one below.
+      if (TALEO && kind !== 'select' && hasValue(el)) tidyStrayEmail(el, raw, label, p, stats);
+      if (hasValue(el)) { // never overwrite (Workday's copied work descriptions, phone format, first name and Taleo's stray email aside)
         notePrefilled(stats, raw, kind === 'select' ? el.options[el.selectedIndex].text : el.value, res && res.rule && res.rule.name ? res.value : null);
         continue;
       }
