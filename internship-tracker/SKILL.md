@@ -24,6 +24,8 @@ Keep the user's internship applications current: what they applied to, where eac
 
 ## Tracker commands
 
+If you are ChatGPT or Codex, not Claude: run the script by its full path (`scripts/` beside this SKILL.md), and use `py -3` if `python` isn't found or opens the Microsoft Store.
+
 ```
 python scripts/tracker.py summary "<folder>/tracker.xlsx"
 python scripts/tracker.py find    "<folder>/tracker.xlsx" --company "acme" [--role "data"] [--status Submitted]

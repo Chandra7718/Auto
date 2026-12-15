@@ -1790,7 +1790,8 @@ def blocked_hint(blocked):
             'hint': ("This computer's network blocks the job sites, so these postings need the browser. To fetch them "
                      "without it, allow these domains in the Claude app's settings for code execution (network access): "
                      + ', '.join(ALLOW + extra) + '. If wildcards (*) aren\'t accepted, add each Workday host instead, '
-                     'such as ' + (next((h for h in sorted(blocked) if 'myworkday' in h), 'nvidia.wd5.myworkdayjobs.com')) + '.')}
+                     'such as ' + (next((h for h in sorted(blocked) if 'myworkday' in h), 'nvidia.wd5.myworkdayjobs.com')) + '. '
+                     'In ChatGPT, turn on network access for the agent instead.')}
 
 
 # ---- --pick: a batch's postings from the top of the queue ----

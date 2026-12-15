@@ -6,6 +6,9 @@ One version covers the extension and both Claude skills. Lines starting with "Ex
 
 Nothing yet.
 
+## 1.1.20 - 2026-12-15
+- The skills also run in the ChatGPT desktop app, in beta: still fixing bugs (see the README).
+
 ## 1.1.19 - 2026-12-14
 - Extension: works on JazzHR (applytojob.com), Paylocity and Dayforce application forms.
 - Tells you right away when the Fill button has no profile, and asks for a CAPTCHA only when Submit is next.

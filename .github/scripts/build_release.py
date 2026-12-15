@@ -123,7 +123,7 @@ def notes(version, extension_zip):
 **Install or update**
 
 - Extension: from the [Chrome Web Store]({STORE}), which updates it for you (a new version can take a few days to reach the store). Or unzip `{extension_zip}` and load the folder with **Load unpacked** on `chrome://extensions` (Developer mode on).
-- Skills: download `internship-application.zip` and `internship-tracker.zip` below. In Claude, open **Customize → Skills** and upload both, in place of the old ones.
+- Skills: download `internship-application.zip` and `internship-tracker.zip` below. In Claude, open **Customize → Skills** and upload both, in place of the old ones. For ChatGPT (beta), follow [Install for ChatGPT]({REPO}#install-for-chatgpt).
 
 All changes: [CHANGELOG.md]({REPO}/blob/main/CHANGELOG.md)
 """

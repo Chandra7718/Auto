@@ -9,6 +9,8 @@ Find internships and turn each posting into a ready-to-submit application: a one
 
 Work through the steps without asking, unless a step says to stop or something is genuinely ambiguous.
 
+If you are ChatGPT or Codex, not Claude, read `references/chatgpt.md` first.
+
 ## Messages to the user
 
 Keep every message short: what happened and what the user has to do. An update is one or two lines; a checkpoint, hand-off or report stays under 120 words, apart from drafted answers the user has to see. One line per item, plain sentences, no tables. Leave out:

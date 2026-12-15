@@ -4,7 +4,7 @@ Read this before filling a form, the first time in a session. Filling subagents 
 
 ## Browsers, file uploads and sign-ins
 
-**Which browser.** Use Claude in Chrome in Google Chrome for the user's own browser. If its tab group keeps closing or you lose the tab after each action (as in Edge), tell the user once and switch to the built-in browser. The built-in browser can't attach files or use the AutoInternship Fill button.
+**Which browser.** Use Claude in Chrome in Google Chrome for the user's own browser. If its tab group keeps closing or you lose the tab after each action (as in Edge), tell the user once and switch to the built-in browser. The built-in browser can't attach files or use the AutoInternship Fill button. If you are ChatGPT or Codex, not Claude, follow `references/chatgpt.md` for the browser.
 
 **If the tab group disappears** ("This session's tab group no longer exists", or a tab "is not in Claude's tab group"), never start the form over. Make a new group (`tabs_context_mcp` with `createIfEmpty`), open the application link in a new tab, and continue from application-record.md; the user may need to sign in again. In a batch, follow the filling prompt instead (batch.md, "Sharing the browser").
 
