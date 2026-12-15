@@ -21,7 +21,9 @@
     "https://*.successfactors.eu/*",
     "https://*.sapsf.com/*",
     "https://*.sapsf.eu/*",
-    "https://*.ns2cloud.com/*"
+    "https://*.ns2cloud.com/*",
+    "https://*.applytojob.com/*",
+    "https://recruiting.paylocity.com/*"
   ],
   "background": { "service_worker": "background.js" },
   "content_scripts": [
@@ -48,7 +50,9 @@
         "https://*.sapsf.eu/career*",
         "https://*.sapsf.eu/portalcareer*",
         "https://*.ns2cloud.com/career*",
-        "https://*.ns2cloud.com/portalcareer*"
+        "https://*.ns2cloud.com/portalcareer*",
+        "https://*.applytojob.com/apply*",
+        "https://recruiting.paylocity.com/Recruiting/Jobs/*"
       ],
       "js": ["bridge.js"],
       "all_frames": true,

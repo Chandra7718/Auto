@@ -98,7 +98,7 @@ class Closed(Failed):
 ALLOW = ['boards.greenhouse.io', 'job-boards.greenhouse.io', 'boards-api.greenhouse.io', 'jobs.ashbyhq.com', 'api.ashbyhq.com',
          'api.lever.co', 'api.smartrecruiters.com', 'ats.rippling.com', '*.myworkdayjobs.com', '*.myworkdaysite.com', '*.oraclecloud.com',
          '*.icims.com', 'www.atlassian.com', 'www.amazon.jobs', 'lifeattiktok.com', 'jobs.bytedance.com', 'www.metacareers.com',
-         'apply.workable.com', 'recruiting.paylocity.com']
+         'apply.workable.com', 'recruiting.paylocity.com', '*.applytojob.com']
 
 
 # Being a polite client is what keeps these lookups from being blocked: say what we are, never send more than
@@ -1785,7 +1785,7 @@ def fetch_item(n, url, out_dir, status, rows, blocked, note_company=None):
 
 def blocked_hint(blocked):
     # Said once, so the user can fix it in a minute instead of every posting costing a browser read.
-    extra = sorted(h for h in blocked if h not in ALLOW and not h.endswith(('.myworkdayjobs.com', '.myworkdaysite.com', '.oraclecloud.com', '.icims.com')))
+    extra = sorted(h for h in blocked if h not in ALLOW and not h.endswith(('.myworkdayjobs.com', '.myworkdaysite.com', '.oraclecloud.com', '.icims.com', '.applytojob.com')))
     return {'network_blocked': sorted(blocked),
             'hint': ("This computer's network blocks the job sites, so these postings need the browser. To fetch them "
                      "without it, allow these domains in the Claude app's settings for code execution (network access): "
