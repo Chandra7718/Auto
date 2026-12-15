@@ -335,7 +335,9 @@
     { key: 'edu.startYear', re: /^start (date )?year$/, max: 40, within: EDU_SECTION, idx: 'education', field: 'start', part: datePart },
     { key: 'edu.endMonth', re: /^end (date )?month$/, max: 40, within: EDU_SECTION, idx: 'education', field: 'end', part: datePart },
     { key: 'edu.endYear', re: /^end (date )?year$/, max: 40, within: EDU_SECTION, idx: 'education', field: 'end', part: datePart },
-    { re: /\bgraduation (date|year|month|term|semester)\b|\byear of graduation\b|\bgrad(uation)? (year|date)\b|\bexpected (grad|graduation)\b|\bwhen (do|will) you graduate\b|\bgraduating (year|class)\b|\bclass of\b/, max: 70, kinds: ['text', 'select', 'radio'], nearestDate: true, value: (p, label) => gradValue(p.expectedGraduation || edu0(p).end, label) },
+    // A note in brackets doesn't count toward the length: JazzHR asks "What is your expected year of graduation? (If
+    // you have already graduated, please provide your year of graduation)".
+    { re: /\bgraduation (date|year|month|term|semester)\b|\byear of graduation\b|\bgrad(uation)? (year|date)\b|\bexpected (grad|graduation)\b|\bwhen (do|will) you graduate\b|\bgraduating (year|class)\b|\bclass of\b/, max: 70, clean: (l) => noExamples(l).replace(/\([^)]*\)/g, ' ').replace(/\s+/g, ' ').trim(), kinds: ['text', 'select', 'radio'], nearestDate: true, value: (p, label) => gradValue(p.expectedGraduation || edu0(p).end, label) },
 
     // Student and internship questions
     // "What year are you currently in school?" (28 Workday reports to 2026-12-09) too.
@@ -449,7 +451,15 @@
   }
 
   // Text around a field that has no proper <label>: the closest wrapper holding only this field.
+  // A <label> written just before the box (no "for", so the browser doesn't link them) is its label: Paylocity
+  // puts help text under its phone boxes ("For international numbers, start with a + ... (e.g., +57 ...)"), and
+  // the whole wrapper's text was too long for the phone rule, so Mobile Number was left on every form.
   function nearbyText(el) {
+    const prev = el.previousElementSibling;
+    if (prev && prev.tagName === 'LABEL' && !prev.htmlFor && !controlCount(prev)) {
+      const t = cleanText(prev);
+      if (norm(t)) return t.slice(0, 200);
+    }
     let node = el;
     for (let i = 0; i < 4 && node.parentElement; i++) {
       node = node.parentElement;
@@ -457,7 +467,6 @@
       const t = cleanText(node);
       if (t && t.length < 250) return t;
     }
-    const prev = el.previousElementSibling;
     return prev ? cleanText(prev).slice(0, 200) : '';
   }
 
@@ -631,8 +640,9 @@
     return 0.5 * (inter / Math.min(A.size, B.size)) + 0.5 * (inter / (A.size + B.size - inter));
   }
 
-  // SuccessFactors starts every list with "No Selection", which /^no\b/ would otherwise take for a No.
-  const isPlaceholderOpt = (text, val) => !String(text).trim() || val === '' || /^(select|choose|please select|--|—|none selected|no selection$)/i.test(String(text).trim());
+  // SuccessFactors starts every list with "No Selection", which /^no\b/ would otherwise take for a No. JazzHR
+  // (applytojob.com) starts its citizenship list on "No answer" (value 0), which also read as an answer given.
+  const isPlaceholderOpt = (text, val) => !String(text).trim() || val === '' || /^(select|choose|please select|--|—|none selected|no selection$|no answer$)/i.test(String(text).trim());
 
   const optionScore = (o, wants) => Math.max(...wants.map((w) => Math.max(sim(w, norm(o.text)), sim(w, norm(o.val)))));
 
@@ -988,15 +998,41 @@
 
   /* ---------- Writing values ---------- */
 
-  function setValue(el, value) {
+  // quiet: without focusing the box. Paylocity's date box keeps its own copy of what's typed while it has focus and
+  // empties itself on blur when a script set the value in between, but keeps a value set while it isn't focused.
+  function setValue(el, value, quiet = false) {
     const proto = el.tagName === 'TEXTAREA' ? HTMLTextAreaElement.prototype
       : el.tagName === 'SELECT' ? HTMLSelectElement.prototype : HTMLInputElement.prototype;
     const setter = Object.getOwnPropertyDescriptor(proto, 'value').set;
-    try { el.focus({ preventScroll: true }); } catch (_) { /* ignore */ }
+    if (!quiet) try { el.focus({ preventScroll: true }); } catch (_) { /* ignore */ }
     setter.call(el, value);
     el.dispatchEvent(new Event('input', { bubbles: true }));
     el.dispatchEvent(new Event('change', { bubbles: true }));
-    try { el.blur(); } catch (_) { /* ignore */ }
+    if (!quiet) try { el.blur(); } catch (_) { /* ignore */ }
+  }
+
+  // Sets a date box (placeholder "MM/DD/YYYY" and the like, see maskedDate) again, without focus, when it emptied
+  // itself after setValue() (above). The box's own blur handling has to finish first, or it empties the second try
+  // too. Only date boxes: Lever's location box empties itself on purpose when no suggestion was picked.
+  async function retypeQuietly(el, value) {
+    if (!DATE_MASK.test(String(el.placeholder || '').trim().toUpperCase())) return;
+    if (!String(value || '').trim() || String(el.value || '').trim()) return;
+    await settle();
+    setValue(el, value, true);
+    await settle();
+  }
+
+  // A text box whose placeholder is a date format ("MM/DD/YYYY", "MM/YYYY") gets the date written that way:
+  // Paylocity's "Available to Start" took "June 1, 2027" as typed, which its date check refuses. Anything that
+  // isn't a full date (no day for a format with one) is typed as before.
+  const DATE_MASK = /^(MM|DD)([/.-])(MM|DD)\2(YYYY|YY)$|^(MM)([/.-])(YYYY)$|^(YYYY)-(MM)(-DD)?$/;
+  function maskedDate(v, placeholder) {
+    const mask = String(placeholder || '').trim().toUpperCase();
+    if (!DATE_MASK.test(mask)) return null;
+    const iso = toISODate(v, /DD/.test(mask) ? 'date' : 'month');
+    if (!iso) return null;
+    const [y, m, d] = iso.split('-');
+    return mask.replace('YYYY', y).replace('YY', y.slice(2)).replace('MM', m).replace('DD', d || '');
   }
 
   // "June 1, 2027" → 2027-06-01 for date inputs; "May 2028" → 2028-05 for month inputs.
@@ -1014,10 +1050,17 @@
     return type === 'month' ? `${d.getFullYear()}-${mm}` : `${d.getFullYear()}-${mm}-${dd}`;
   }
 
-  function hasValue(el) {
+  // JazzHR starts its gender and race lists on "Decline to answer", chosen in the page's own HTML. That's the
+  // form's default, not an answer anyone gave, so the profile's answer still goes in (and with no profile answer
+  // the list is reported as left, not as already filled).
+  const DEFAULT_DECLINE = /^(decline to (answer|state|identify|self[- ]identify)|i (don'?t|do not) wish to (answer|self[- ]identify)|prefer not to (say|answer|disclose))\b/i;
+  const pageDefault = (el, o) => el.selectedIndex === 0 && o.defaultSelected && DEFAULT_DECLINE.test(String(o.text).trim());
+
+  // took: checking a box just filled, where the page's default can be the answer chosen (a profile that declines).
+  function hasValue(el, took = false) {
     if (el.tagName === 'SELECT') {
       const o = el.options[el.selectedIndex];
-      return !!o && !isPlaceholderOpt(o.text, o.value);
+      return !!o && !isPlaceholderOpt(o.text, o.value) && (took || !pageDefault(el, o));
     }
     return String(el.value || '').trim() !== '';
   }
@@ -1055,6 +1098,7 @@
     const t = (el.type || '').toLowerCase();
     if (t === 'number' && !/^-?\d+(\.\d+)?$/.test(v)) return false;
     if (t === 'date' || t === 'month') { v = toISODate(v, t); if (!v) return false; }
+    else if (!t || t === 'text') { const d = maskedDate(v, el.placeholder); if (d) { v = d; res.typed = d; } } // res.typed: for retypeQuietly()
     if ((t === 'url' || (res.rule && res.rule.url)) && !/^https?:\/\//i.test(v)) v = 'https://' + v.replace(/^\/+/, '');
     if (el.maxLength > 0 && v.length > el.maxLength) return false;
     setValue(el, v);
@@ -1407,6 +1451,16 @@
 
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
+  // Lets the page's own scripts catch up: three turns of a message channel, the way React schedules its work (one
+  // turn still lost Paylocity's City now and then; two and three never did). Not a timer: background tabs run
+  // timers once a second at most, and fills often run in background tabs, several at once.
+  const channel = new MessageChannel();
+  const settle = (turns = 3) => new Promise((resolve) => {
+    let n = 0;
+    channel.port1.onmessage = () => { if (++n < turns) channel.port2.postMessage(0); else resolve(); };
+    channel.port2.postMessage(0);
+  });
+
   async function waitFor(fn, ms) {
     for (let t = 0; t <= ms; t += 50) {
       const v = fn();
@@ -1435,6 +1489,20 @@
   const sfList = (el) => el.tagName === 'INPUT' && (el.classList.contains('rcmpaginatedselectinput')
     || (/^\d+:_input$/.test(el.id) && /^\d+:_listSelect$/.test(el.getAttribute('aria-controls') || '')));
 
+  // Ant Design's dropdown (rc-select), on Dayforce: an input with role="combobox" inside div.ant-select. Its list opens in
+  // a separate layer at the end of the page: the listbox its aria-controls names is only for screen readers (three
+  // hidden rows around the active one, holding the option's value, often an id), and the rows a person sees are
+  // .ant-select-item-option elements beside it, of which only the ones in view exist (typing filters a long list).
+  const antSelect = (el) => (el.tagName === 'INPUT' && el.getAttribute('role') === 'combobox' ? el.closest('.ant-select, .rc-select') : null);
+  const ANT_DROPDOWN = '.ant-select-dropdown, .rc-select-dropdown';
+
+  // Paylocity's Address Line 1, like Oracle's street box, is a combobox that only suggests addresses and takes any
+  // text. Read as a dropdown, its wrapping label ("Address Line 1") passed for an answer already chosen, and the
+  // street was never typed. A suggestion box has no list behind a button: neither it nor a wrapper has aria-haspopup.
+  const STREET_LABEL = /^(street( address)?|address( line)? ?1|(home |mailing |street |current )?address)$/;
+  const streetSuggest = (el) => !el.getAttribute('aria-haspopup') && !el.closest('[aria-haspopup="listbox"]')
+    && el.getAttribute('role') === 'combobox' && STREET_LABEL.test(labelFor(el));
+
   // The visible box of a combobox input: the nearest wrapper that shows its placeholder or chosen value.
   // The real input can be tiny or hidden, and React-Select keeps the shown text beside the input's own
   // wrapper rather than inside it, so the first wide-enough wrapper isn't enough: an answer already chosen
@@ -1447,6 +1515,9 @@
     // SuccessFactors' lists too (juic "paginated picklist": an input with "No Selection" as its placeholder and an
     // arrow button beside it); the list opens on a click on the input itself, never on its wrapper.
     if (el.classList.contains('cx-select-input') || el.classList.contains('c-spl-input') || sfList(el)) return isVisible(el) ? el : null;
+    // Ant Design (Dayforce) shows the choice beside the input, in its selector, which has no text until one is made.
+    const ant = antSelect(el);
+    if (ant) { const sel = ant.querySelector('.ant-select-selector, .rc-select-selector') || ant; return isVisible(sel) ? sel : null; }
     let fallback = null;
     for (let n = el.parentElement, i = 0; n && i < 6; i++, n = n.parentElement) {
       if (controlCount(n) > 1 || n.querySelector('label')) break;
@@ -1547,14 +1618,33 @@
   // from the list the dropdown points to, so a table elsewhere on the page can't be read as options.
   // SmartRecruiters draws each option as a component, with the role=option element in its shadow root and
   // the words passed in through a slot, so options are looked for inside components and read with cleanText.
+  // Paylocity's dropdown names its list on the wrapper (aria-haspopup="listbox", aria-owns) rather than on the
+  // input, and the list is role="list" with role="listitem" rows. Rows are read only from the list the dropdown
+  // names, so a plain list elsewhere on the page can't be read as options.
+  // A wrapper around the input (never the input itself) that says it opens a list: Paylocity's dropdown. Inputs that
+  // carry aria-haspopup themselves (React-Select and the like) open and close the usual way.
+  const listWrapper = (el) => (el.parentElement ? el.parentElement.closest('[aria-haspopup="listbox"]') : null);
+
   function openOptions(el, before, listId) {
     let lists = [];
-    const id = listId || el.getAttribute('aria-controls') || el.getAttribute('aria-owns');
+    const pop = listWrapper(el);
+    const id = listId || el.getAttribute('aria-controls') || el.getAttribute('aria-owns')
+      || (pop && (pop.getAttribute('aria-owns') || pop.getAttribute('aria-controls')));
     if (id) { const n = byId(el, id); if (n) lists = [n]; }
+    if (antSelect(el)) { // the rows in view, beside the screen-reader list (see antSelect)
+      const dd = lists[0] && lists[0].closest(ANT_DROPDOWN);
+      if (!dd || !isVisible(dd)) return null;
+      const out = [...dd.querySelectorAll('.ant-select-item-option, .rc-select-item-option')]
+        .filter((o) => !/-option-disabled\b/.test(o.className))
+        .map((o) => ({ el: o, text: (o.getAttribute('title') || o.textContent || '').replace(/\s+/g, ' ').trim(), val: null }));
+      return out.length ? out : null;
+    }
     if (!lists.length) lists = shownLists().filter((l) => !(before && before.has(l)));
     const out = [];
     for (const l of lists) {
-      for (const o of deepQuery(l, l.getAttribute('role') === 'grid' ? '[role="gridcell"]' : '[role="option"]')) {
+      const role = l.getAttribute('role');
+      const rows = role === 'grid' ? '[role="gridcell"]' : role === 'list' && id ? '[role="listitem"]' : '[role="option"]';
+      for (const o of deepQuery(l, rows)) {
         if (o.getAttribute('aria-disabled') === 'true') continue;
         // val stays null when there's none: an empty value means "placeholder" to isPlaceholderOpt().
         out.push({ el: o, text: o.textContent.replace(/\s+/g, ' ').trim() || cleanText(o), val: o.getAttribute('data-value') });
@@ -1597,7 +1687,7 @@
     await waitFor(gone, 300);
   }
 
-  const listOf = (options) => (options && options[0] ? options[0].el.closest('[role="listbox"], [role="grid"]') : null);
+  const listOf = (options) => (options && options[0] ? options[0].el.closest(`[role="listbox"], [role="grid"], [role="list"], ${ANT_DROPDOWN}`) : null);
 
   // d: { el (the input or button), box (the visible control), res (your answer) }
   // Returns { text } of the option chosen, or { options } (the choices seen) when it couldn't choose.
@@ -1623,6 +1713,8 @@
       // React-Select also opens on the down arrow, which works even when the browser window isn't focused.
       // Not SuccessFactors: any key down there counts as a second click and cancels the open.
       if (!sfList(el) && !seen()) key(el, 'ArrowDown');
+      // Paylocity's list opens on a press on its input, not on the box around it.
+      if (!sfList(el) && !seen() && box !== el && listWrapper(el)) press(el);
     }
     // iCIMS fetches its list after the open and shows its placeholder item meanwhile: wait for a real option.
     // SuccessFactors fetches its options too, 200-600 ms on Skyworks' form (2026-12-09).
@@ -1670,6 +1762,8 @@
     if (!pick) { closeDropdown(d); await waitClosed(list); return { options: options ? optionTexts(options) : [], retry: !options }; }
     d.nearest = !!pick.nearest; // the report flags it
     press(pick.el);
+    // Paylocity hides the chosen value while its input has focus, so the check below saw an empty box.
+    if (d.box !== d.el && d.el.tagName === 'INPUT' && listWrapper(d.el)) try { d.el.blur(); } catch (_) { /* ignore */ }
     // Check it took: the box should now show the chosen option rather than its placeholder. Some show only
     // part of it: Greenhouse's phone country box shows "+1" once "United States +1" is chosen (as "+ 1",
     // since React writes the "+" and the "1" separately, hence the comparison without spaces).
@@ -1683,6 +1777,12 @@
     const took = () => {
       if (icims && !icimsChosen(d)) return false; // the hidden select is what the form sends
       if (d.box === d.el && !d.el.isConnected && d.el.id) { const n = byId(d.el, d.el.id); if (n) d.el = d.box = n; }
+      // Paylocity draws its dropdown's box anew once a choice is made (the state showed "IL", the report said left).
+      if (d.box !== d.el && !d.box.isConnected) {
+        const el = d.el.isConnected ? d.el : d.el.id && byId(d.el, d.el.id);
+        const box = el && comboBox(el);
+        if (box) { d.el = el; d.box = box; }
+      }
       if (typedBox && list && list.isConnected && isVisible(list)) return false;
       const shown = shownText(d);
       return !looksEmpty(shown) && (shown.includes(want.slice(0, 24)) || (bare(shown).length >= 2 && bare(want).includes(bare(shown))));
@@ -1842,13 +1942,19 @@
     const checked = options.find((o) => o.el.checked && !/^no selection$/i.test(String(o.text).trim()));
     if (checked) { notePrefilled(stats, raw, checked.text); return; } // never overwrite
     const q = norm(raw);
-    const res = q ? answerFor(p, groupAsk(q, options), [], radios[0], 'radio', counters) : null;
+    // With no question found, the choices can still say what it is: JazzHR's disability form puts "Please check
+    // one of the boxes below:" a long notice away from its "YES, I HAVE A DISABILITY ..." choices.
+    const ask = norm(groupAsk(q, options));
+    const res = ask ? answerFor(p, ask, [], radios[0], 'radio', counters) : null;
     const pick = res && pickOption(options, res);
+    // The report names a question found only through its choices by its topic ("Disability").
+    const topic = !q && ask && ask.match(DEMOGRAPHIC);
+    const label = topic ? topic[0].replace(/^./, (c) => c.toUpperCase()) : raw;
     if (pick) {
       tick(pick.el);
-      noteFilled(box, stats, raw, pick.text);
+      noteFilled(box, stats, label, pick.text);
     } else {
-      noteLeft(box, stats, raw, 'radio', { options: optionTexts(options), required: radios.some((r) => isRequired(r, raw)) });
+      noteLeft(box, stats, label, 'radio', { options: optionTexts(options), required: radios.some((r) => isRequired(r, raw)) });
     }
   }
 
@@ -1990,9 +2096,10 @@
     const groups = new Map();
     const checkGroups = new Map();
     const dropdowns = [];
-    // SuccessFactors lists that are locked until an earlier one is chosen ("Address State / Province" opens once
-    // "Address Country" has a value): tried after the other dropdowns, if they're open by then.
+    // SuccessFactors and Dayforce lists that are locked until an earlier one is chosen ("Address State / Province" opens
+    // once "Address Country" has a value): tried after the other dropdowns, if they're open by then.
     const later = [];
+    const typed = []; // text boxes filled in the first pass, checked again at the end
     const named = tidyWorkdayName(p, stats); // Workday's cut-short first name, before the boxes are read below
 
     // First pass: plain fields are filled right away; custom dropdowns are queued for the second pass.
@@ -2003,8 +2110,11 @@
       if (type === 'radio') { if (!el.disabled) addToGroup(groups, el); continue; }
       if (type === 'checkbox') { if (!el.disabled) addToGroup(checkGroups, el); continue; }
       if (type === 'file') { attachResume(el, resume, stats, state); continue; }
-      if (tag === 'INPUT' && !FILLABLE_TYPES.has(type)) continue;
-      if (el.disabled) { if (sfList(el)) later.push(el); continue; }
+      // Ant Design's dropdown input (Dayforce) is type="search" with role="combobox"; a site's own search box isn't. The
+      // one in the page's header is Dayforce's language picker, not a question.
+      if (tag === 'INPUT' && !FILLABLE_TYPES.has(type)
+        && !(type === 'search' && antSelect(el) && !el.closest('header, nav, [role="banner"], [role="navigation"]'))) continue;
+      if (el.disabled) { if (sfList(el) || antSelect(el)) later.push(el); continue; }
       // React-Select adds a hidden copy of each required dropdown (aria-hidden, opacity 0) so the browser's
       // own "required" check works. Nobody fills it, but counting it listed every Greenhouse dropdown twice
       // in the report, once as an unlabeled "Select..." text box.
@@ -2041,10 +2151,10 @@
       }
 
       // Combobox inputs (React-Select and similar). Their real input can be tiny, hidden or read-only,
-      // so what has to be visible is the box around it. Oracle's street box is a combobox that only
-      // suggests addresses and takes any text, so it's typed into like a text box.
+      // so what has to be visible is the box around it. Oracle's and Paylocity's street boxes are comboboxes that
+      // only suggest addresses and take any text, so they're typed into like text boxes (see streetSuggest).
       const combo = tag === 'INPUT' && !el.classList.contains('cx-select-input--auto-suggest') && (el.getAttribute('role') === 'combobox'
-        || el.getAttribute('aria-autocomplete') === 'list' || el.getAttribute('aria-haspopup') === 'listbox');
+        || el.getAttribute('aria-autocomplete') === 'list' || el.getAttribute('aria-haspopup') === 'listbox') && !streetSuggest(el);
       if (!combo && (el.readOnly || !isVisible(el))) continue;
 
       const raw = rawLabel(el);
@@ -2055,10 +2165,14 @@
       if (combo) {
         const box = comboBox(el);
         if (!box || box.hasAttribute(MARK)) continue;
-        const res = answerFor(p, label, hints, el, 'select', counters); // before the value check, like below
-        const d = { el, box, res, raw };
+        const d = { el, box, raw };
+        // Paylocity's <label> wraps the whole dropdown, so its text ends with what the box shows ("State Select a
+        // state", "Country United States"); the question alone is matched and reported.
+        const shown = shownRaw(d);
+        if (shown && box !== el && raw.includes(shown) && norm(raw.split(shown).join(' '))) d.raw = raw.split(shown).join(' ').replace(/\s+/g, ' ').trim();
+        d.res = answerFor(p, d.raw === raw ? label : norm(d.raw).slice(0, 300), hints, el, 'select', counters); // before the value check, like below
         if (!String(el.value || '').trim() && looksEmpty(shownText(d))) dropdowns.push(d);
-        else notePrefilled(stats, raw, String(el.value || '').trim() || shownRaw(d));
+        else notePrefilled(stats, d.raw, String(el.value || '').trim() || shownRaw(d));
         continue;
       }
 
@@ -2079,11 +2193,24 @@
         notePrefilled(stats, raw, kind === 'select' ? el.options[el.selectedIndex].text : el.value, res && res.rule && res.rule.name ? res.value : null);
         continue;
       }
+      // A box that turns each entry into a tag on Enter ("Type a skill and press enter" on Paylocity) never sends
+      // typed text, so it was reported as Filled with nothing saved. Left, with the reason.
+      if (kind === 'text' && /\b(press|hit) (enter|return)\b/i.test(el.placeholder || '')) {
+        noteLeft(el, stats, entryLabel(el, raw), 'text', { note: 'each entry needs Enter', required: isRequired(el, raw) });
+        continue;
+      }
       // hasValue: some boxes throw away what they don't accept (Workday's compensation box kept nothing of
       // "Flexible"), and those were reported as Filled with an empty value.
       // A box that changes the number is undone and left: a digits-only GPA box turned "4.0" into "40" (Bass Pro).
-      if (res && apply(el, kind, res) && hasValue(el) && !lostDecimal(el, res)) {
+      const applied = !!res && apply(el, kind, res);
+      if (applied && res.typed) await retypeQuietly(el, res.typed);
+      if (applied && hasValue(el, true) && !lostDecimal(el, res)) {
         noteFilled(el, stats, raw, kind === 'select' ? el.options[el.selectedIndex].text : el.value, res.nearest ? res.value : null);
+        if (kind !== 'select') typed.push({ el, value: el.value, item: stats.fields[stats.fields.length - 1], label: entryLabel(el, raw), kind, required: isRequired(el, raw) });
+        // Let the page take the value before the next box. Paylocity's address block (React) keeps one copy of the
+        // whole address and rebuilds it on each change: Address Line 1, City and Zip set in the same moment kept only
+        // some, and the others emptied on the next redraw (choosing the State).
+        await settle();
       } else {
         const options = kind === 'select' ? optionTexts([...el.options].map((o) => ({ text: o.text, val: o.value }))) : null;
         noteLeft(el, stats, entryLabel(el, raw), kind === 'select' ? 'dropdown' : kind, { options, required: isRequired(el, raw) });
@@ -2102,8 +2229,12 @@
         unlocked = true;
         await wait(500); // the site unlocks them after the earlier pick
         for (const el of later) {
-          const box = !el.disabled && comboBox(el);
-          if (box && !box.hasAttribute(MARK)) dropdowns.push({ el, box, res: answerFor(p, labelFor(el), hintsFor(el), el, 'select', counters), raw: rawLabel(el) });
+          const box = comboBox(el);
+          if (!box || box.hasAttribute(MARK)) continue;
+          const raw = rawLabel(el);
+          if (!el.disabled) dropdowns.push({ el, box, res: answerFor(p, labelFor(el), hintsFor(el), el, 'select', counters), raw });
+          // Still locked (a school's State while its Country is left for you): listed, so it isn't missed.
+          else noteLeft(box, stats, raw, 'custom dropdown', { note: 'opens once the question before it is answered', required: isRequired(el, raw) });
         }
         if (i === dropdowns.length) break;
       }
@@ -2123,6 +2254,21 @@
       try { r = await fillDropdown(d); } catch (_) { r = { options: [] }; }
       if (r.text) noteFilled(d.box, stats, d.raw, r.text, d.nearest ? d.res.value : null);
       else noteLeft(d.box, stats, d.raw, 'custom dropdown', { options: r.options, required });
+    }
+
+    // A box filled above that the page has emptied since gets its value once more. Paylocity's State list keeps an
+    // older copy of the address: choosing a state emptied City (typed a moment before) on 3 of 5 fills. Typed now,
+    // after the lists, it stays.
+    // One that empties again is moved from Filled to Left, so the report doesn't claim it.
+    for (const t of typed) {
+      if (!t.el.isConnected || String(t.el.value || '').trim()) continue;
+      setValue(t.el, t.value);
+      await settle();
+      await retypeQuietly(t.el, t.value);
+      if (String(t.el.value || '').trim()) continue;
+      const i = stats.fields.indexOf(t.item);
+      if (i >= 0) { stats.fields.splice(i, 1); stats.filled--; }
+      noteLeft(t.el, stats, t.label, t.kind, { required: t.required });
     }
     return stats;
   }

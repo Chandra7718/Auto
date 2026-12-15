@@ -6,6 +6,10 @@ One version covers the extension and both Claude skills. Lines starting with "Ex
 
 Nothing yet.
 
+## 1.1.19 - 2026-12-14
+- Extension: works on JazzHR (applytojob.com), Paylocity and Dayforce application forms.
+- Tells you right away when the Fill button has no profile, and asks for a CAPTCHA only when Submit is next.
+
 ## 1.1.18 - 2026-12-11
 - Extension: picks the plain race option (such as "Asian") instead of a subgroup you didn't choose.
 - Catches reposted jobs you already applied to, and a few more start-date, part-time and work-authorization rules.

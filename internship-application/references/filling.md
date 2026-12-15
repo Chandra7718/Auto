@@ -74,7 +74,7 @@ On Workday's review page, read every Role Description in the page text. If one s
 
    Text ending in "…" was cut short; take the full value from profile.json or the page.
 
-   The first line ends "Profile: N saved answers.", the extension's count. If N is lower than the number of `savedAnswers` in profile.json, the extension is behind: tell the user to restore it (`references/profile.md`). Filling subagents in a batch give N on their `Extension answers:` line instead.
+   The first line ends "Profile: N saved answers.", the extension's count. If N is lower than the number of `savedAnswers` in profile.json, the extension is behind: tell the user to restore it (`references/profile.md`; at once when N is 0). Filling subagents in a batch give N on their `Extension answers:` line instead.
 3. Skim Filled and Already filled against the profile and resume. Fix only what's clearly wrong, and mention it.
 4. Work through the Left list only, with the rules below. The resume upload is always on it.
 5. On multi-step forms (Workday, Oracle, iCIMS), press the button first on every step, Workday's Application Questions and Voluntary Disclosures included, then finish the step by hand, click the step button (**Save and Continue**, **Next**; on iCIMS **Submit**, as "iCIMS has no review page" below says), and wait for the next step. Repeat until the review page.
