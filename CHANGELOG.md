@@ -11,7 +11,7 @@ Nothing yet.
 - Reads Taleo and Dover postings, and keeps more PhD-only and lab or shop roles out of the queue.
 
 ## 1.1.20 - 2026-12-15
-- The skills also run in the ChatGPT desktop app, in beta: still fixing bugs (see the README).
+- The skills also run in the ChatGPT desktop app, in beta: it may have bugs (see the README).
 
 ## 1.1.19 - 2026-12-14
 - Extension: works on JazzHR (applytojob.com), Paylocity and Dayforce application forms.
