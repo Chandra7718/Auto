@@ -23,7 +23,7 @@ It submits only when you ask it to, and never uses LinkedIn, never types passwor
 
 ## What you need
 
-- A paid Claude plan (Pro or higher). Skills, Cowork and Claude in Chrome all need one. ChatGPT works too, in beta (still fixing bugs): see [Using ChatGPT instead](#using-chatgpt-instead).
+- A paid Claude plan (Pro or higher). Skills, Cowork and Claude in Chrome all need one. ChatGPT works too, in beta (it may have bugs): see [Using ChatGPT instead](#using-chatgpt-instead).
 - The [Claude desktop app](https://claude.com/download) and Google Chrome.
 - Your resume, in Overleaf or as a Word file.
 
@@ -56,6 +56,8 @@ Claude tailors a resume for each of the next 6 postings in `jobs.txt`, fills eve
 
 Other requests: "Apply to 6 jobs" (leaves agreement boxes to you), "Apply to 6 jobs and submit", "Find data internships in CA".
 
+Add **auto** to skip the check-in after tailoring, where Claude shows each resume's changes and waits for your OK: "Apply to 6 jobs fill all auto". With "submit auto", Claude submits without stopping, and skips postings you've already applied to instead of asking. Use it once you trust the results.
+
 ## Using Claude Code instead
 
 The skills you uploaded to the Claude app already work in its **Code** tab. For the command line, unzip both skill ZIPs into `~/.claude/skills/`, so that `~/.claude/skills/internship-application/SKILL.md` and `~/.claude/skills/internship-tracker/SKILL.md` exist (on Windows, **Extract All** adds a folder of its own: pick `skills` as the destination). Then install Python 3 with `pip install openpyxl pypdf`, and [Tectonic](https://tectonic-typesetting.github.io/) so Claude can build Overleaf resumes itself. Tectonic is one file: put it on your PATH and restart Claude. Without it, you compile resumes in Overleaf. Poppler (better PDF checks) is optional.
@@ -64,7 +66,7 @@ In auto mode, Claude Code's safety check can block Claude from ticking agreement
 
 ## Using ChatGPT instead
 
-**Beta: still fixing bugs.** The skills were written for Claude, and Claude is still the best-tested way to use them. For ChatGPT you need a paid plan (Plus or higher), a Windows or Mac computer and Google Chrome. Report problems in [Issues](https://github.com/pqthangv/AutoInternshipClaude/issues).
+**Beta: it may have bugs.** The skills were written for Claude, and Claude is still the best-tested way to use them. For ChatGPT you need a paid plan (Plus or higher), a Windows or Mac computer and Google Chrome. Report problems in [Issues](https://github.com/pqthangv/AutoInternshipClaude/issues).
 
 ### Install for ChatGPT
 
