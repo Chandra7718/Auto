@@ -3,6 +3,11 @@
 </p>
 <h1 align="center">AutoInternshipClaude</h1>
 <p align="center">Apply to internships with Claude: a tailored resume for every posting, the form filled for you, every application tracked.</p>
+<p align="center">
+  <a href="https://chromewebstore.google.com/detail/autointernship/cdfkbdkmandhnmaejaknimdhepipbpin"><img alt="Chrome Web Store" src="https://img.shields.io/chrome-web-store/v/cdfkbdkmandhnmaejaknimdhepipbpin?label=chrome%20web%20store"></a>
+  <a href="https://github.com/pqthangv/AutoInternshipClaude/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/pqthangv/AutoInternshipClaude"></a>
+  <a href="https://github.com/pqthangv/AutoInternshipClaude/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/pqthangv/AutoInternshipClaude?style=flat"></a>
+</p>
 
 Two Claude skills and a Chrome extension that find postings, tailor a one-page resume to each one, fill the form and track every application. You review and submit, or ask Claude to fill everything (consent boxes and signature included) or to submit for you. It's cheap and fast enough for 400 applications in 4 days.
 
