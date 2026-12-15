@@ -25,7 +25,12 @@
     "https://*.applytojob.com/*",
     "https://recruiting.paylocity.com/*",
     "https://jobs.dayforcehcm.com/*",
-    "https://*.taleo.net/*"
+    "https://*.taleo.net/*",
+    "https://jobs.dover.com/*",
+    "https://app.dover.io/*",
+    "https://*.eightfold.ai/*",
+    "https://ats.rippling.com/*",
+    "https://*.avature.net/*"
   ],
   "background": { "service_worker": "background.js" },
   "content_scripts": [
@@ -57,7 +62,12 @@
         "https://recruiting.paylocity.com/Recruiting/Jobs/*",
         "https://jobs.dayforcehcm.com/*",
         "https://*.taleo.net/careersection/*",
-        "https://*.tbe.taleo.net/*"
+        "https://*.tbe.taleo.net/*",
+        "https://jobs.dover.com/*",
+        "https://app.dover.io/apply/*",
+        "https://*.eightfold.ai/careers*",
+        "https://ats.rippling.com/*/jobs/*",
+        "https://*.avature.net/*"
       ],
       "js": ["bridge.js"],
       "all_frames": true,

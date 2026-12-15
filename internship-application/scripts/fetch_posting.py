@@ -98,7 +98,7 @@ class Closed(Failed):
 ALLOW = ['boards.greenhouse.io', 'job-boards.greenhouse.io', 'boards-api.greenhouse.io', 'jobs.ashbyhq.com', 'api.ashbyhq.com',
          'api.lever.co', 'api.smartrecruiters.com', 'ats.rippling.com', '*.myworkdayjobs.com', '*.myworkdaysite.com', '*.oraclecloud.com',
          '*.icims.com', 'www.atlassian.com', 'www.amazon.jobs', 'lifeattiktok.com', 'jobs.bytedance.com', 'www.metacareers.com',
-         'apply.workable.com', 'recruiting.paylocity.com', '*.applytojob.com', '*.taleo.net']
+         'apply.workable.com', 'recruiting.paylocity.com', '*.applytojob.com', '*.taleo.net', 'jobs.dover.com']
 
 
 # Being a polite client is what keeps these lookups from being blocked: say what we are, never send more than
@@ -212,8 +212,8 @@ def money(n, currency='USD'):
 # Fields every application has. The extension fills these, so listing them would only add reading. The cover
 # letter isn't one of them: the extension never attaches it, and Claude writes one for it (cover_letter() below).
 STANDARD = re.compile(r'^((preferred |legal |full )?(first |last )?name|e ?mail( address)?|phone( number)?|mobile( phone)?|'
-                      r'resume|cv|resume cv|(linkedin|github|portfolio|personal website|website|websites|'
-                      r'other website)( profile| url| link)?|(other |additional )?links?|location( city)?|city|current location)$')
+                      r'resume|cv|resume cv|(resume|cv) upload|(linkedin|github|portfolio|personal website|website|websites|'
+                      r'other website)( profile)?( url| link)?|(other |additional )?links?|location( city)?|city|current location)$')
 
 
 def question(label, required, kind, options=None):
@@ -530,6 +530,45 @@ def workable(p):
             'consent': [], 'form_note': '', 'form_read': form_read}
 
 
+DOVER_KIND = {'SHORT_ANSWER': 'text', 'LONG_ANSWER': 'text box', 'MULTIPLE_CHOICE': 'choice', 'FILE_UPLOAD': 'file'}
+DOVER_PLACE = {'REMOTE': 'remote', 'HYBRID': 'hybrid', 'IN_OFFICE': 'on site'}
+
+
+def dover(p):
+    """Dover's job boards (jobs.dover.com/<company>/<id>; app.dover.io/apply/job/<id> leads there). The page is drawn
+    from Dover's public job data, the call its own page makes, which also lists the form's questions. A removed
+    posting answers 404, a closed one says active: false."""
+    j = get(f"https://jobs.dover.com/api/v1/inbound/application-portal-job/{p['id']}", gone=True)
+    if j.get('active') is False:
+        raise Closed('closed: the site says this posting is no longer open.')
+    places = []
+    for l in j.get('locations') or []:
+        name = (l.get('location_option') or {}).get('display_name') or l.get('name') or ''
+        how = DOVER_PLACE.get(l.get('location_type'))
+        if name:
+            places.append(f'{name} ({how})' if how else name)
+    c = j.get('compensation') or {}
+    pay = ''
+    if c.get('lower_bound'):
+        cur, lo, hi = c.get('currency_code') or 'USD', c['lower_bound'], c.get('upper_bound')
+        pay = money(lo, cur) + ('' if hi in (None, lo) else ' to ' + money(hi, cur))
+        per = {'YEARLY': 'year', 'HOURLY': 'hour', 'MONTHLY': 'month'}.get(c.get('salary_range_type'))
+        pay += f' per {per}' if per else ''
+    questions = []
+    for q in j.get('application_questions') or []:
+        if q.get('hidden'):
+            continue
+        kind = DOVER_KIND.get(q.get('input_type'), str(q.get('input_type') or '').lower())
+        if kind == 'choice' and (q.get('max_selections') or 1) > 1:
+            kind = 'choose any'
+        questions.append(question(q.get('question'), q.get('required'), kind, q.get('multiple_choice_options')))
+    company = j.get('client_name') or ''
+    return {'company': company or 'Dover employer', 'company_from_url': not company, 'role': j.get('title'),
+            'location': '; '.join(places), 'deadline': '', 'pay': pay, 'posted': day(j.get('created')),
+            'description': md(j.get('user_provided_description') or ''), 'questions': [q for q in questions if q],
+            'self_id': [], 'consent': [], 'form_note': '', 'form_read': True}
+
+
 def paylocity(p):
     """A Paylocity job page: the posting is in the page itself (title, location, then "Description",
     "Requirements" sections), and a removed one redirects to Jobs/JobNotFound ("that job does not exist or is not
@@ -685,7 +724,10 @@ def ld_place(loc):
         return a
     country = a.get('addressCountry')
     country = country.get('name') if isinstance(country, dict) else country
-    return ', '.join(str(x) for x in (a.get('addressLocality'), a.get('addressRegion'), country) if x)
+    region = str(a.get('addressRegion') or '')
+    if country:  # Eightfold writes the region as "AL,US"
+        region = re.sub(rf'\s*,\s*{re.escape(str(country))}$', '', region)
+    return ', '.join(str(x) for x in (a.get('addressLocality'), region, country) if x)
 
 
 def from_json_ld(j, url):
@@ -937,6 +979,9 @@ def parse(url):
     # Taleo's career sections; Taleo Business Edition (*.tbe.taleo.net) pages carry JobPosting data, read as 'other'.
     if host.endswith('.taleo.net') and not host.endswith('.tbe.taleo.net') and re.search(r'/careersection/[^/]+/jobdetail\.ftl$', path):
         return 'taleo', (q.get('job') or [None])[0] and {'url': url.strip()}
+    if host in ('jobs.dover.com', 'app.dover.io'):
+        m = re.search(r'/' + uuid + r'(?:/|$)', path)
+        return 'dover', m and {'id': m.group(1).lower()}
     if host == 'recruiting.paylocity.com':
         m = re.search(r'/Recruiting/Jobs/(?:Details|Apply)/(\d+)', path, re.I)
         return 'paylocity', m and {'id': m.group(1)}
@@ -950,7 +995,7 @@ ATLASSIAN_ICIMS = {'careers-americas.icims.com', 'campus-americas.icims.com'}
 
 SITES = {'greenhouse': greenhouse, 'ashby': ashby, 'lever': lever, 'workday': workday,
          'smartrecruiters': smartrecruiters, 'rippling': rippling, 'oracle': oracle, 'atlassian': atlassian,
-         'icims': icims, 'amazon': amazon, 'bytedance': bytedance, 'workable': workable, 'paylocity': paylocity, 'taleo': taleo,
+         'icims': icims, 'amazon': amazon, 'bytedance': bytedance, 'workable': workable, 'paylocity': paylocity, 'taleo': taleo, 'dover': dover,
          'other': other}
 
 
@@ -1681,7 +1726,8 @@ def cover_letter(site, p):
 
 
 SOURCE = {'other': 'the posting page', 'icims': 'the iCIMS posting page', 'amazon': 'the Amazon posting page',
-          'bytedance': 'the posting page', 'atlassian': "Atlassian's public job list", 'paylocity': 'the Paylocity posting page'}
+          'bytedance': 'the posting page', 'atlassian': "Atlassian's public job list", 'paylocity': 'the Paylocity posting page',
+          'taleo': 'the Taleo posting page'}
 
 
 def as_markdown(url, site, p):

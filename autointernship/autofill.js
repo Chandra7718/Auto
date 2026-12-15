@@ -48,8 +48,8 @@
   // Fields that ask about someone else (a referrer, a manager) rather than you.
   const NOT_SELF = /\b(refer\w*|reference|emergency|manager|supervisor|recruiter|parent|guardian|spouse|company|employer|school|hiring)\b/;
   // Not your phone either: a work, office or fax number (Taleo asks for Cellular, Home and Work numbers), or a second
-  // one (Taleo Business Edition's "Secondary Phone" got the same number again).
-  const NOT_PHONE = new RegExp(NOT_SELF.source + '|\\b(type|code|extension|ext|work|office|business|fax|secondary|alternate|alternative)\\b');
+  // one (Taleo Business Edition's "Secondary Phone" and John Deere's "Other Phone no" got the same number again).
+  const NOT_PHONE = new RegExp(NOT_SELF.source + '|\\b(type|code|extension|ext|work|office|business|fax|secondary|alternate|alternative|other)\\b');
   // Name boxes for a name other than your current one: "Secondary Last Name" (SmartRecruiters, for a second
   // surname), "Former Last Name", "Previous Last Name", "Maiden Name", "Other names used". Your own name went
   // into them on five forms up to 2026-12-10; they stay empty for Claude, who leaves them when you have none.
@@ -252,6 +252,9 @@
   function ageQuestion(label) {
     return questionsOf(noExamples(label)).some((q) => AGE_18.test(q) && !UNDER_18.test(q));
   }
+  // "Are you 16 years or older?" (Lockheed Martin's Eightfold form): Yes when you're 18 or older; otherwise left.
+  const AGE_16 = /\b(16|sixteen) (years )?(of age |years old |yrs )?or (older|over|above)\b|\b(at least|over|older than) (the age of )?(16|sixteen) (years )?(of age|old)\b|\bage of (16|sixteen)\b/;
+  const ageQuestion16 = (label) => questionsOf(noExamples(label)).some((q) => AGE_16.test(q) && !/\bunder\b|\byounger\b|\bminors?\b/.test(q));
 
   // Government ties, asked on many finance, consulting and defense applications for anti-bribery checks:
   // "Are you, or have you been, a government official or employee?", "Is a close relative a public official?".
@@ -315,7 +318,8 @@
     // "Address State / Province" on SuccessFactors
     { re: /^(address )?(state|province|region)$|^(address )?state ?(\/|or) ?province$|^state of residence$/, hint: /\b(state|province|region)$/, ac: ['address-level1'], max: 40, home: true, value: (p) => p.state },
     { re: /\bzip\b|\bpostal\b|\bpost ?code\b/, ac: ['postal-code'], max: 40, home: true, value: (p) => p.postalCode },
-    { re: /\bcountry\b/, ac: ['country', 'country-name'], max: 40, not: /\b(code|phone|dial|citizen\w*|authori\w*|visa|which countr\w*|other countr\w*)\b/, home: true, value: (p) => p.country },
+    // Not where you were born or your nationality: Rippling's "What is the Country of your birth?" got the home country.
+    { re: /\bcountry\b/, ac: ['country', 'country-name'], max: 40, not: /\b(code|phone|dial|citizen\w*|authori\w*|visa|which countr\w*|other countr\w*|birth|born|nationality)\b/, home: true, value: (p) => p.country },
     // The phone's country code as a list of countries ("United States (+1)"; SuccessFactors' required
     // "Country/Region Code"). Lists only: a text box there wants digits.
     { re: /\b(country|region)\b[^?]{0,15}\b(dial(l?ing)? )?code\b|\bdial(l?ing)? code\b/, max: 40, not: /\b(postal|zip|post)\b/, home: true, kinds: ['select'], value: (p) => p.country },
@@ -356,6 +360,7 @@
     { re: /\bsponsor\w*/, max: 250, yesno: true, countryCheck: true, kinds: YESNO_KINDS, clean: sponsorText, only: isSponsorQuestion, value: sponsorQuestion },
     { re: /\b(authori[sz]ed|eligible|permitted|entitled|legally able|allowed) to work\b|\bwork authori[sz]ation\b|\bright to work\b/, max: 250, not: /\bsponsor\w*/, yesno: true, countryCheck: true, auth: true, kinds: YESNO_KINDS, value: (p, label) => (NAMES_PERMIT.test(noExamples(label)) ? null : yn(p.workAuthorized)) },
     { re: AGE_18, max: 300, yesno: true, kinds: YESNO_KINDS, only: ageQuestion, value: (p) => yn(p.atLeast18) },
+    { re: AGE_16, max: 300, yesno: true, kinds: YESNO_KINDS, only: ageQuestion16, value: (p) => (yn(p.atLeast18) === 'yes' ? 'yes' : null) },
     { re: GOVERNMENT, max: 300, not: GOVERNMENT_NOT, yesno: true, kinds: YESNO_KINDS, value: governmentAnswer },
     // A text box gets Yes only for "will you relocate?": Oracle forms also have "Length of Willing to Relocate"
     // and "Relocation Reason" boxes, which got "Yes" typed into them. Lists and radio buttons offer Yes/No
@@ -393,7 +398,11 @@
     'australia', 'new zealand', 'ireland', 'germany', 'france', 'netherlands', 'spain', 'italy', 'india', 'singapore', 'japan',
     'china', 'hong kong', 'mexico', 'brazil', 'israel', 'switzerland', 'sweden', 'poland', 'european union', 'eu', 'uae'];
 
+  // Zero-width spaces count for nothing: Dover's boxes (MUI) carry one in a hidden outline beside them, and it was
+  // read as the label, so every box there was reported with an empty-looking label.
+  const ZERO_WIDTH = /[\u200b-\u200d\u2060\ufeff]/g;
   const norm = (s) => (s || '')
+    .replace(ZERO_WIDTH, '')
     .toLowerCase()
     .replace(/\((required|optional)\)/g, ' ')
     .replace(/[*✱:]/g, ' ')
@@ -436,7 +445,7 @@
       for (const c of n.childNodes) walk(c);
     };
     walk(node);
-    return out.replace(/\s+/g, ' ').trim();
+    return out.replace(ZERO_WIDTH, '').replace(/\s+/g, ' ').trim();
   }
 
   // An id is looked up in the element's own shadow root first, then in each one around it: SmartRecruiters'
@@ -528,7 +537,9 @@
     // first, and the code is used only when there are none.
     const own = [el.getAttribute('name'), el.id].map((s) => (s || '').trim().toLowerCase());
     const codeAria = !!aria && own.includes(aria.trim().toLowerCase());
-    if (aria && !codeAria) add(aria);
+    // Nor a role's name: Rippling labels its boxes "textbox" and "Search" beside the real label (aria-labelledby).
+    const roleAria = !!aria && /^(textbox|text box|text field|input|combobox|search|select\W*)$/i.test(aria.trim());
+    if (aria && !codeAria && !roleAria) add(aria);
     const ids = el.getAttribute('aria-labelledby');
     if (ids) for (const id of ids.split(/\s+/)) { const n = byId(el, id); if (n) add(cleanText(n)); }
     let label = parts.join(' ');
@@ -941,8 +952,10 @@
         // too, and a plain "not a veteran" comes before "not a protected veteran" (both true for a non-veteran).
         if (p.veteranStatus === 'no') {
           const VET = /\b(identify as|am|i'm) a veteran\b|\bi (have )?served\b|^(i am )?(a )?veterans?\b(?!\s*status)|\bspouses?\b|\bdependents?\b|\bfamily members?\b|\bwidow\w*/;
+          // Last, an option that joins it with declining: Lockheed Martin's Eightfold list offers only "I identify as one
+          // or more of the Classifications ..." and "I am not a protected Veteran / I prefer not to answer".
           return [has(/^no\b/, DECLINE, /\bspouses?\b|\bdependents?\b|\bfamily members?\b/), has(/\bnot a (u\.?s\.? )?veteran\b|\bdid not serve\b|\bhave not served\b|\bnever served\b/, VET, DECLINE),
-            has(/\bnot a protected veteran\b/, VET, DECLINE)];
+            has(/\bnot a protected veteran\b/, VET, DECLINE), has(/\bnot a protected veteran\b/, VET)];
         }
         if (p.veteranStatus === 'protected') return [has(/^yes\b/, DECLINE), has(/\bidentify as (one or more|a protected)\b|\bprotected veteran\b/, /\bnot\b/, DECLINE)];
         return [];
@@ -1517,7 +1530,13 @@
   };
 
   // What the dropdown shows right now (its chosen value or placeholder), as written and lowercased.
-  const shownRaw = (d) => String(d.el.tagName === 'BUTTON' || d.icims ? d.el.textContent : d.box === d.el ? d.el.value : cleanText(d.box)).replace(/\s+/g, ' ').trim();
+  // Eightfold's dropdown box shows the choice only as its input's value, which the box's text leaves out: every pick
+  // there read as not taken and was reported as left. So a box with no text shows its input's value.
+  const shownRaw = (d) => {
+    let t = d.el.tagName === 'BUTTON' || d.icims ? d.el.textContent : d.box === d.el ? d.el.value : cleanText(d.box);
+    if (!String(t || '').trim() && d.el.tagName === 'INPUT' && d.box !== d.el) t = d.el.value;
+    return String(t || '').replace(/\s+/g, ' ').trim();
+  };
   const shownText = (d) => norm(shownRaw(d)).slice(0, 200);
 
   // SuccessFactors' list input. It builds its list (ul role=listbox, the input's aria-controls) on the first click,
@@ -1556,9 +1575,13 @@
     // Ant Design (Dayforce) shows the choice beside the input, in its selector, which has no text until one is made.
     const ant = antSelect(el);
     if (ant) { const sel = ant.querySelector('.ant-select-selector, .rc-select-selector') || ant; return isVisible(sel) ? sel : null; }
+    // Nor a wrapper holding the box's own label (named by aria-labelledby): Rippling's Location box sits in one with
+    // its "Location *" heading, which read as a place already chosen, and the box was never filled.
+    const own = [];
+    for (const id of (el.getAttribute('aria-labelledby') || '').split(/\s+/)) { const l = id && byId(el, id); if (l) own.push(l); }
     let fallback = null;
     for (let n = el.parentElement, i = 0; n && i < 6; i++, n = n.parentElement) {
-      if (controlCount(n) > 1 || n.querySelector('label')) break;
+      if (controlCount(n) > 1 || n.querySelector('label') || own.some((l) => l !== n && n.contains(l))) break;
       if (!isVisible(n) || n.getBoundingClientRect().width < 120) continue;
       fallback = fallback || n;
       if (norm(cleanText(n))) return n;
@@ -1784,7 +1807,8 @@
       d.search = searchBox;
       // After a near match, wait for an exact one: the first page stays on screen until the results come.
       const take = (o) => { const x = choose(o); return near && !exact(x) ? null : x; };
-      const limit = searchBox ? 5000 : sfList(el) ? 3000 : 1500;
+      // Suggestions fetched as you type take a while: Rippling's places showed after about 1.4 seconds.
+      const limit = searchBox ? 5000 : 3000;
       pick = await waitFor(() => { const o = seen(); if (o) options = o; return take(o); }, limit);
       if (!pick && near) {
         // No exact match anywhere ("Bachelor of Science" against "Bachelor's Degree"): the near option is still
@@ -1811,7 +1835,8 @@
     const bare = (s) => s.replace(/\s+/g, '');
     // A text box that shows its own value (Oracle's) still holds what was typed if the pick didn't take,
     // and that can read like the option, so there a pick counts only once the list has closed.
-    const typedBox = d.typed && d.box === d.el && d.el.tagName === 'INPUT';
+    // So does a box that shows its input's value (Eightfold's, see shownRaw).
+    const typedBox = d.typed && d.el.tagName === 'INPUT' && (d.box === d.el || !norm(cleanText(d.box)));
     const took = () => {
       if (icims && !icimsChosen(d)) return false; // the hidden select is what the form sends
       if (d.box === d.el && !d.el.isConnected && d.el.id) { const n = byId(d.el, d.el.id); if (n) d.el = d.box = n; }
@@ -1928,6 +1953,10 @@
     // Otherwise: the text around the group, minus the option labels themselves.
     const skip = new Set();
     for (const r of radios) {
+      // A choice drawn as a role="radio" wrapper around a hidden input (Rippling) carries its own words ("Yes"), which
+      // were read as the question.
+      const wrap = r.parentElement && r.parentElement.closest('[role="radio"], [role="checkbox"]');
+      if (wrap && box.contains(wrap) && wrap !== box) skip.add(wrap);
       if (r.labels && r.labels.length) for (const l of r.labels) skip.add(l);
       else {
         if (r.nextSibling) skip.add(r.nextSibling);
@@ -1958,6 +1987,10 @@
       if (prev) {
         const t = controlCount(prev) ? '' : cleanText(prev);
         if (norm(t).length >= 3 && t.length < 250) return t;
+        // A longer passage counts only by its last question: Rippling puts "Do you currently, or have you in the last 5
+        // years, worked for the US government ...?" at the head of a paragraph of details.
+        const asks = t.length >= 250 ? sentencesOf(t).filter((x) => /\?["”’']*$/.test(x)) : [];
+        if (asks.length && asks[asks.length - 1].length < 300) return asks[asks.length - 1];
         break;
       }
     }
@@ -2208,7 +2241,10 @@
       const raw = rawLabel(el);
       const label = labelFor(el);
       const hints = hintsFor(el);
-      if (/\bsearch\b/.test(label) || hints.some((h) => /\bsearch\b/.test(h))) continue;
+      // A search box: its label says so, or its name does and it has no label of its own (Rippling names every list's
+      // box "select-search-input", and they have labels: Pronouns was skipped).
+      const labelled = (el.labels && el.labels.length) || el.hasAttribute('aria-labelledby');
+      if (/\bsearch\b/.test(label) || (!labelled && hints.some((h) => /\bsearch\b/.test(h)))) continue;
 
       if (combo) {
         const box = comboBox(el);
