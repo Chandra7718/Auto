@@ -23,7 +23,7 @@ It submits only when you ask it to, and never uses LinkedIn, never types passwor
 
 ## What you need
 
-- A paid Claude plan (Pro or higher). Skills, Cowork and Claude in Chrome all need one.
+- A paid Claude plan (Pro or higher). Skills, Cowork and Claude in Chrome all need one. ChatGPT may work too (experimental): see [Using ChatGPT instead](#using-chatgpt-instead).
 - The [Claude desktop app](https://claude.com/download) and Google Chrome.
 - Your resume, in Overleaf or as a Word file.
 
@@ -61,6 +61,16 @@ Other requests: "Apply to 6 jobs" (leaves agreement boxes to you), "Apply to 6 j
 The skills you uploaded to the Claude app already work in its **Code** tab. For the command line, unzip both skill ZIPs into `~/.claude/skills/`, so that `~/.claude/skills/internship-application/SKILL.md` and `~/.claude/skills/internship-tracker/SKILL.md` exist (on Windows, **Extract All** adds a folder of its own: pick `skills` as the destination). Then install Python 3 with `pip install openpyxl pypdf`, and [Tectonic](https://tectonic-typesetting.github.io/) so Claude can build Overleaf resumes itself. Tectonic is one file: put it on your PATH and restart Claude. Without it, you compile resumes in Overleaf. Poppler (better PDF checks) is optional.
 
 In auto mode, Claude Code's safety check can block Claude from ticking agreement boxes or entering your profile on job sites. To allow it, add an `autoMode` rule to `~/.claude/settings.json` ([how](https://code.claude.com/docs/en/auto-mode-config)). Claude can't add the rule for you: auto mode doesn't let it loosen its own permissions.
+
+## Using ChatGPT instead
+
+Experimental: the skills are written for Claude and haven't been tried end to end in ChatGPT yet. They're meant to run in the ChatGPT desktop app (Plus or higher), which works in your Chrome through OpenAI's ChatGPT extension.
+
+1. Unzip both skill ZIPs into `.agents/skills` in your home folder, so that `.agents/skills/internship-application/SKILL.md` and `.agents/skills/internship-tracker/SKILL.md` exist (on Windows, in `C:\Users\<you>\.agents\skills`).
+2. Install Python 3 with `pip install openpyxl pypdf`, and Tectonic for Overleaf resumes, as in [Using Claude Code instead](#using-claude-code-instead).
+3. Let the agent use the network, so it can download job lists and postings: approve it when ChatGPT asks, or add `network_access = true` under `[sandbox_workspace_write]` in `.codex/config.toml` in your home folder.
+4. In the app's settings, under **Computer Use**, pick Chrome and install the ChatGPT extension. Then on Chrome's extensions page, open the ChatGPT extension's **Details** and turn on **Allow access to file URLs**, so it can attach your resume. Keep the AutoInternship extension in the same Chrome profile.
+5. Start a chat with access to your computer on your job-search folder, pick Chrome in the `@` menu and ask as in [Your first batch](#your-first-batch): "@Chrome Apply to 6 jobs fill all". When ChatGPT asks to use a job site, pick **Allow for this site**.
 
 ## Star history
 

@@ -1331,7 +1331,8 @@ def main():
         failed_in_a_row = failed_in_a_row + 1 if vansh_count['lookup_failed'] > before else 0
         if failed_in_a_row >= 3:
             vansh_count['hint'] = ("Couldn't reach go.vansh.nyc, which vanshb03's links go through, so its jobs were left out. "
-                                   "To add them, allow go.vansh.nyc in the Claude app's settings for code execution (network access).")
+                                   "To add them, allow go.vansh.nyc in the Claude app's settings for code execution (network access), "
+                                   "or turn on network access for the agent in ChatGPT.")
         here = role_posting(x['company_name'], [x['title']], ', '.join(x.get('locations') or []), real)
         if real and ('linkedin.com' in real.lower() or posting_keys(real, x['company_name']) & known
                      or find_same_role(here, applied) or find_same_role(here, waiting)):
