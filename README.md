@@ -71,6 +71,7 @@ Experimental: the skills are written for Claude and haven't been tried end to en
 3. Let the agent use the network, so it can download job lists and postings: approve it when ChatGPT asks, or add `network_access = true` under `[sandbox_workspace_write]` in `.codex/config.toml` in your home folder.
 4. In the app's settings, under **Computer Use**, pick Chrome and install the ChatGPT extension. Then on Chrome's extensions page, open the ChatGPT extension's **Details** and turn on **Allow access to file URLs**, so it can attach your resume. Keep the AutoInternship extension in the same Chrome profile.
 5. Start a chat with access to your computer on your job-search folder and ask as in [Your first batch](#your-first-batch). When ChatGPT asks to use a job site, pick **Allow for this site**. If it says it can't reach Chrome, pick Chrome in the chat's `@` menu.
+6. With **Approve for me** (the permissions control below the message box), ChatGPT's automatic review can stop uploads, field changes, answers taken from your resume and Submit when your request doesn't say what may be shared. So say it when you ask: "Apply to 6 jobs and submit, auto. You can share my tailored resumes, contact details and profile answers with each employer, and answer their questions from my profile and resume." Or pick **Ask for approval** and approve each step yourself.
 
 ## Star history
 
