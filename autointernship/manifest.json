@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "AutoInternship",
-  "version": "1.1.18",
+  "version": "1.1.19",
   "description": "Fill job applications from your saved profile, then hand the rest to Claude.",
   "permissions": ["storage", "activeTab", "scripting"],
   "host_permissions": [

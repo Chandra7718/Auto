@@ -3,6 +3,10 @@
 One version covers the extension and both Claude skills. Lines starting with "Extension:" are about the extension; the rest are about the skills. The Chrome Web Store gets a new extension only when it changed, so store versions can skip. Downloads: [releases](https://github.com/pqthangv/AutoInternshipClaude/releases).
 
 ## Unreleased
+
+Nothing yet.
+
+## 1.1.19 - 2026-12-14
 - Extension: works on JazzHR (applytojob.com), Paylocity and Dayforce application forms.
 - Tells you right away when the Fill button has no profile, and asks for a CAPTCHA only when Submit is next.
 
