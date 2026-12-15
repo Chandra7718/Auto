@@ -23,7 +23,7 @@ It submits only when you ask it to, and never uses LinkedIn, never types passwor
 
 ## What you need
 
-- A paid Claude plan (Pro or higher). Skills, Cowork and Claude in Chrome all need one. ChatGPT may work too (experimental): see [Using ChatGPT instead](#using-chatgpt-instead).
+- A paid Claude plan (Pro or higher). Skills, Cowork and Claude in Chrome all need one. ChatGPT works too, in beta (still fixing bugs): see [Using ChatGPT instead](#using-chatgpt-instead).
 - The [Claude desktop app](https://claude.com/download) and Google Chrome.
 - Your resume, in Overleaf or as a Word file.
 
@@ -64,7 +64,7 @@ In auto mode, Claude Code's safety check can block Claude from ticking agreement
 
 ## Using ChatGPT instead
 
-Experimental: the skills are written for Claude and haven't been tried end to end in ChatGPT yet. They're meant to run in the ChatGPT desktop app (Plus or higher), which works in your Chrome through OpenAI's ChatGPT extension.
+**Beta: still fixing bugs.** The skills were written for Claude, and Claude is still the best-tested way to use them. They also run in the ChatGPT desktop app (Plus or higher), which works in your Chrome through OpenAI's ChatGPT extension. Report problems in [Issues](https://github.com/pqthangv/AutoInternshipClaude/issues).
 
 1. Unzip both skill ZIPs into `.agents/skills` in your home folder, so that `.agents/skills/internship-application/SKILL.md` and `.agents/skills/internship-tracker/SKILL.md` exist (on Windows, in `C:\Users\<you>\.agents\skills`).
 2. Install Python 3 with `pip install openpyxl pypdf`, and Tectonic for Overleaf resumes, as in [Using Claude Code instead](#using-claude-code-instead).
@@ -72,6 +72,7 @@ Experimental: the skills are written for Claude and haven't been tried end to en
 4. In the app's settings, under **Computer Use**, pick Chrome and install the ChatGPT extension. Then on Chrome's extensions page, open the ChatGPT extension's **Details** and turn on **Allow access to file URLs**, so it can attach your resume. Keep the AutoInternship extension in the same Chrome profile.
 5. Start a chat with access to your computer on your job-search folder and ask as in [Your first batch](#your-first-batch). When ChatGPT asks to use a job site, pick **Allow for this site**. If it says it can't reach Chrome, pick Chrome in the chat's `@` menu.
 6. With **Approve for me** (the permissions control below the message box), ChatGPT's automatic review can stop uploads, field changes, answers taken from your resume and Submit when your request doesn't say what may be shared. So say it when you ask: "Apply to 6 jobs and submit, auto. You can share my tailored resumes, contact details and profile answers with each employer, and answer their questions from my profile and resume." Or pick **Ask for approval** and approve each step yourself.
+7. Optional: to fill forms on a cheaper model, as Claude fills on Sonnet, say so in your request or once in `.codex/AGENTS.md` in your home folder, for example: "Internship batches: start filling and check subagents with model gpt-6.1-terra."
 
 ## Star history
 

@@ -4,7 +4,7 @@ One version covers the extension and both Claude skills. Lines starting with "Ex
 
 ## Unreleased
 
-- Experimental support for the ChatGPT desktop app (see the README).
+- The skills also run in the ChatGPT desktop app, in beta: still fixing bugs (see the README).
 
 ## 1.1.19 - 2026-12-14
 - Extension: works on JazzHR (applytojob.com), Paylocity and Dayforce application forms.
