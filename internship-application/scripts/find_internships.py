@@ -216,11 +216,17 @@ def graduate_title(title):
     return bool(re.search(r'\bgrad(uate)?\b', t))
 
 
+# "Research Scientist Intern" is a PhD student's role: of the user's tracker rows with the title by 2026-12-15, 9 were
+# skipped (Meta x5 PhD-only, among others) and the one sent was an "Applied Research Scientist Intern".
+RESEARCH_SCIENTIST = re.compile(r'(?<!applied )\bresearch scientists?\b')
+
+
 def title_rules_out(title, degree):
     """True when the title asks for a graduate degree or a graduate student, which an undergraduate isn't
-    ("Master's", "PhD", "Graduate Intern")."""
+    ("Master's", "PhD", "Graduate Intern", "Research Scientist Intern")."""
     t = str(title or '').lower()
-    return degree in ("Bachelor's", "Associate's") and bool(GRAD_TITLE.search(t) or graduate_title(t)) and not UNDERGRAD_TITLE.search(t)
+    return (degree in ("Bachelor's", "Associate's") and bool(GRAD_TITLE.search(t) or graduate_title(t) or RESEARCH_SCIENTIST.search(t))
+            and not UNDERGRAD_TITLE.search(t))
 
 
 MONTH_WORD = r'jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t|tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?'
@@ -283,7 +289,10 @@ STRONG = {
                         r'e-?commerce|customer experience|cx|econom\w*|compliance|claims|change management|merchandis\w*|'
                         r'store (executive|manager|operations|leadership)|revenue operations|business insights|business research|'
                         r'oversight|regulatory|real estate|construction|estimating|advertising|brand|designers?|product support|'
-                        r'service engineering)\b'),
+                        r'service engineering|'
+                        # "Quantum Physicist Intern", "Physics Intern": lab science (all 4 such tracker rows skipped, 2026-12-15);
+                        # "Software Engineer - Math/Physics" still fits through "Software"
+                        r'physicists?|physics)\b'),
 }
 WEAK = {
     'software': re.compile(r'\b(web|mobile|ios|android|cloud|aws|azure|platform (engineer\w*|reliability)|infrastructure|front[- ]?end|back[- ]?end|ui|'

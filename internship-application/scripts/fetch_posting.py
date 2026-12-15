@@ -1078,16 +1078,19 @@ UNRESTRICTED = re.compile(r'\b(unrestricted|without (any )?restrictions?)\b[^.]{
 # 2026-11-22), whose title ("Workplace AI Intern") reads as AI work. Only ever a check: main reads the posting.
 SELF_KIND = re.compile(r'\b(pre-?sales|sales|marketing|business development|account management|recruiting)\s+(internships?|interns?|role|position)\b')
 NO_SPONSOR = re.compile(r'\b(not|unable to|cannot|won\'?t|will not|does not|do not)\b[^.]{0,40}\bsponsor')
-GRAD_ONLY = re.compile(r'\b(ph\.?\s?d|doctoral|doctorate|master[\'’]?s|mba|graduate (degree|program|student)s?)\b')
+GRAD_ONLY = re.compile(r'\b(ph\.?\s?d|doctoral|doctorate|master[\'’]?s|mba|graduate (degree|program|student)s?|post[- ]?graduates?)\b')  # not "post-graduation"
 UNDERGRAD = re.compile(r'\b(bachelor\w*|undergrad\w*|bs|ba|bsc|beng|bachelors|baccalaureate|freshm[ae]n|sophomores?|juniors?|seniors?)\b'
                        r'|\b(college|university)\b[^.]{0,20}\bor (an? )?(master|ph\.?d|graduate|doctoral)')
+# "Currently pursuing or recently completed an advanced degree in ... with preference of a PhD" (Cotiviti, 2026-12-13): the
+# advanced degree is the requirement, whatever the sentence prefers within it, so a preference word doesn't cancel it.
+ADVANCED = re.compile(r'\b(pursuing|enrolled in|completed|completion of|hold|holding|have)\b[^.]{0,30}\b(an? )?(advanced|post[- ]?graduate|graduate[- ]level) degree\b')
 ENROLLED = re.compile(r'\b(enrolled|pursuing|in the process of obtaining|working towards?|candidates?|students?)\b')
 # Who the posting is for, without "must" or "required": a qualification line that starts "Pursuing a Master's or PhD
 # in ..." (Medpace), "Actively pursuing a graduate degree" (Waters), "Candidates should be pursuing a Ph.D." (Analog
 # Devices), "We're looking for Master's and PhD students" (HPE Labs). Nine of twenty graduate-only postings the user
 # skipped by 2026-12-09 had passed the screen as ok this way.
 SEEKS = re.compile(r'^(currently |actively )?(pursuing|enrolled|working towards?)\b|\b(candidates|applicants|you|students)\s+(should|must|will)\s+be\b'
-                   r'|\b(looking for|seeking)\b[^.]{0,40}\bstudents\b')
+                   r'|\b(looking for|seeking|welcome|welcoming)\b[^.]{0,40}\b(students|post[- ]?graduates)\b')  # "We welcome postgraduates, researchers, PhD students"
 # Words that name hardware work in a posting's text. A title that names no kind of role ("Systems Engineering Intern",
 # "Engineering Internship") whose text names more of these than software or data words (SOFT_WORDS) reads like a
 # hardware role: a check for main, never a skip. Calibrated on the 1,423 saved postings of 2026-12-09: of the 136
@@ -1097,7 +1100,16 @@ SEEKS = re.compile(r'^(currently |actively )?(pursuing|enrolled|working towards?
 HARD_WORDS = re.compile(r'\b(verilog|systemverilog|vhdl|rtl|fpga|asic|cadence|spice|pcb|oscilloscopes?|soldering|circuits?|analog|'
                         r'electrical engineering|mechanical engineering|wafers?|tape-?out|uvm|timing closure|signal integrity|schematics?|'
                         r'lab equipment|test benches|test bench|rf|antennas?|semiconductors?|solidworks|cad|labview|plc|multimeters?|'
-                        r'power electronics|microcontrollers?|electronics|silicon|transistors?|hardware)\b')
+                        r'power electronics|microcontrollers?|electronics|silicon|transistors?|hardware|'
+                        # shop and field work (7-Eleven's robot building, Echodyne's drone flight tests, 2026-12-15). Not optics, lasers or
+                        # fabrication: KLA's company text names them on its software postings.
+                        r'cnc|machining|3d print\w*|mechatronics|electromechanical|clean ?rooms?|wet[- ]labs?|radar|drones?|flight tests?|'
+                        r'aerospace engineering)\b')
+# Hands-on lab and shop work. A title that fits only through a loose word ("Robotics Engineering Intern") is checked
+# only when its posting names three of these: company text names a few hardware words on many software postings.
+SHOP_WORDS = re.compile(r'\b(lasers?|optics|cnc|machining|fabrication|3d print\w*|mechatronics|electromechanical|clean ?rooms?|'
+                        r'wet[- ]labs?|drones?|flight tests?|soldering|oscilloscopes?|multimeters?|solidworks|test benche?s?|'
+                        r'lab equipment|machine tools?)\b')
 SOFT_WORDS = re.compile(r'(?<![\w+#])(python|java|javascript|typescript|c\+\+|c#|golang|rust|sql|react|node\.?js|kubernetes|docker|aws|azure|'
                         r'gcp|linux|git|apis?|back-?end|front-?end|full[- ]stack|software|machine learning|deep learning|pytorch|'
                         r'tensorflow|data pipelines?|etl|spark|pandas|numpy|llms?|algorithms?|computer science|coding|programming|'
@@ -1105,14 +1117,23 @@ SOFT_WORDS = re.compile(r'(?<![\w+#])(python|java|javascript|typescript|c\+\+|c#
 
 
 def reads_hardware(p, st):
-    """(check, why, sentence) when an unclear title's posting names more hardware than software or data words."""
+    """(check, why, sentence) when an unclear title's posting names more hardware than software or data words. A title
+    that fits only through a loose word counts as unclear too: 7-Eleven's "Robotics Engineering Intern" was a
+    fabrication role (2026-12-15)."""
     wanted = st.get('wanted')
-    if not wanted or 'hardware' in wanted or fi.listing_fits(p['role'], p.get('url'), wanted) is not None:
+    if not wanted or 'hardware' in wanted:
+        return None
+    fit = fi.listing_fits(p['role'], p.get('url'), wanted)
+    strong, weak = fi.role_kinds(p['role'])
+    loose = bool(fit and not strong and weak & wanted)
+    if fit is not None and not loose:
         return None
     text = html.unescape(p['description'] or '').lower()
     hard = sorted({m.group(0) for m in HARD_WORDS.finditer(text)})
     soft = {m.group(0) for m in SOFT_WORDS.finditer(text)}
     if len(hard) < 3 or len(hard) <= len(soft):
+        return None
+    if loose and len({m.group(0) for m in SHOP_WORDS.finditer(text)}) < 3:
         return None
     best = max((s for s, _, _ in sentences(html.unescape(p['description'] or ''))), key=lambda s: len(set(HARD_WORDS.findall(s.lower()))), default='')
     return ('check', f"reads like a hardware role ({', '.join(hard[:6])}; {len(soft)} software or data words)", best)
@@ -1481,7 +1502,7 @@ def screen(p, st):
     undergrad = st['degree'] in ("Bachelor's", "Associate's")
 
     title = undotted(p['role'] or '').lower()
-    if undergrad and (GRAD_ONLY.search(title) or fi.graduate_title(title)) and not UNDERGRAD.search(title):
+    if undergrad and (GRAD_ONLY.search(title) or fi.graduate_title(title) or fi.RESEARCH_SCIENTIST.search(title)) and not UNDERGRAD.search(title):
         hits.append(('skip', 'graduate-only role', p['role']))  # "Evaluation Analytics Graduate Intern" (Highmark)
     early = title_early(p['role'], st)
     if early:
@@ -1604,6 +1625,9 @@ def screen(p, st):
             hits.append(('check', 'unrestricted work authorization', s))
         elif (undergrad and ENROLLED.search(low) and GRAD_ONLY.search(low) and not UNDERGRAD.search(low) and not maybe
               and not preferred and not may and not re.search(r'\balso\b', low) and (needed or 'currently' in low or SEEKS.search(low))):
+            hits.append(('check', 'degree level', s))
+        elif (undergrad and ADVANCED.search(low) and not UNDERGRAD.search(low) and not preferred and not may
+              and not re.search(r'\bor (an? )?(advanced|post[- ]?graduate|graduate[- ]level) degree', low)):  # "a four year or advanced degree"
             hits.append(('check', 'degree level', s))
         elif st['below_senior'] is False and st['sponsor'] and NO_SPONSOR.search(low):
             hits.append(('check', 'sponsorship', s))
