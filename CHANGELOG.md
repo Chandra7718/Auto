@@ -3,6 +3,10 @@
 One version covers the extension and both Claude skills. Lines starting with "Extension:" are about the extension; the rest are about the skills. The Chrome Web Store gets a new extension only when it changed, so store versions can skip. Downloads: [releases](https://github.com/pqthangv/AutoInternshipClaude/releases).
 
 ## Unreleased
+
+Nothing yet.
+
+## 1.1.21 - 2026-12-15
 - Extension: works on Taleo, Dover, Eightfold, Rippling and Avature application forms, and links iCIMS steps shown in a frame to their own page.
 - Reads Taleo and Dover postings, and keeps more PhD-only and lab or shop roles out of the queue.
 
