@@ -4,7 +4,8 @@
    It reads your profile from chrome.storage.local, fills the fields it recognizes, never
    overwrites anything that already has a value (except tidying work descriptions, the phone number and a
    cut-short first name Workday copied badly from your resume, see tidyDescription, tidyPhone and
-   tidyWorkdayName), and outlines fields on the page:
+   tidyWorkdayName, and emptying the email the browser typed into odd boxes on Taleo, see tidyStrayEmail),
+   and outlines fields on the page:
      solid green  = filled from your profile
      dashed amber = still empty, for you or Claude
    fill() also returns a report for Claude: each field it filled with the value now on the page,
@@ -21,8 +22,9 @@
   const DEFAULT_KINDS = ['text', 'select'];
   const YESNO_KINDS = ['text', 'select', 'radio'];
 
-  // Never auto-filled. These get an amber outline so you (or Claude, with your OK) handle them.
-  const SENSITIVE = /\b(ssn|social security|social insurance|national insurance|tax id|passport|driver'?s? licen[cs]e|date of birth|birth ?date|dob|bank|routing|account number|credit card|card number|cvv|password)\b/;
+  // Never auto-filled. These get an amber outline so you (or Claude, with your OK) handle them. Taleo's pages
+  // include its security questions, whose answers are yours to choose ("favorite school" would get your school).
+  const SENSITIVE = /\b(ssn|social security|social insurance|national insurance|tax id|passport|driver'?s? licen[cs]e|date of birth|birth ?date|dob|bank|routing|account number|credit card|card number|cvv|password|security (question|answer)s?|secret (question|answer)s?)\b/;
   const DEMOGRAPHIC = /\b(gender|sex|pronouns?|races?|racial|ethnicity|ethnic|hispanic|latin[oax]|veterans?|disability|disabled|sexual orientation|transgender|lgbt\w*|religion|religious|marital)\b/;
   // Demographic questions are never filled from RULES or saved answers. The voluntary self-identification
   // questions (gender, pronouns, Hispanic or Latino, race, veteran status, disability, LGBTQ+, transgender
@@ -45,7 +47,9 @@
   const STATEMENT = /^\W*(i|we),? (hereby |have read and |fully |further |also )?(certify|agree|understand|acknowledge|attest|authori[sz]e|consent|declare|affirm|confirm|accept|warrant)\b/;
   // Fields that ask about someone else (a referrer, a manager) rather than you.
   const NOT_SELF = /\b(refer\w*|reference|emergency|manager|supervisor|recruiter|parent|guardian|spouse|company|employer|school|hiring)\b/;
-  const NOT_PHONE = new RegExp(NOT_SELF.source + '|\\b(type|code|extension|ext)\\b');
+  // Not your phone either: a work, office or fax number (Taleo asks for Cellular, Home and Work numbers), or a second
+  // one (Taleo Business Edition's "Secondary Phone" got the same number again).
+  const NOT_PHONE = new RegExp(NOT_SELF.source + '|\\b(type|code|extension|ext|work|office|business|fax|secondary|alternate|alternative)\\b');
   // Name boxes for a name other than your current one: "Secondary Last Name" (SmartRecruiters, for a second
   // surname), "Former Last Name", "Previous Last Name", "Maiden Name", "Other names used". Your own name went
   // into them on five forms up to 2026-12-10; they stay empty for Claude, who leaves them when you have none.
@@ -302,7 +306,7 @@
     { re: /\blast ?name\b|\bsurname\b|\bfamily ?name\b/, ac: ['family-name'], max: 60, not: NOT_OWN_NAME, name: true, value: (p) => p.lastName },
     { re: /^(your |full |legal |candidate |applicant )?(full )?(legal )?name$/, ac: ['name'], max: 40, not: NOT_OWN_NAME, name: true, value: (p) => [p.firstName, p.lastName].filter(Boolean).join(' ') },
     { re: /\be[ -]?mail\b/, ac: ['email'], type: 'email', max: 80, not: NOT_SELF, value: (p) => p.email },
-    { re: /\b(phone|mobile|cell|telephone)\b/, ac: ['tel', 'tel-national'], type: 'tel', max: 60, not: NOT_PHONE, value: (p) => p.phone },
+    { re: /\b(phone|mobile|cell|cellular|telephone)\b/, ac: ['tel', 'tel-national'], type: 'tel', max: 60, not: NOT_PHONE, value: phoneValue },
     { re: /\blinked ?in\b/, max: 100, url: true, value: (p) => p.linkedin },
     { re: /\bgit ?hub\b/, max: 100, url: true, value: (p) => p.github },
     { re: /\bportfolio\b|\bpersonal (web ?)?site\b|^(personal |your )?web ?site( url)?$|\bhomepage\b|^other (web ?site|url|link)s?$|^urls?$|\bblog\b/, max: 80, url: true, not: /\b(linked ?in|twitter|facebook|instagram|company|employer)\b/, value: (p) => p.portfolio || p.website },
@@ -396,7 +400,7 @@
     .replace(/[’`]/g, "'")
     .replace(/\s+/g, ' ')
     .trim()
-    .replace(/\s*\brequired$/, '');
+    .replace(/(\s*\.)?\s*\brequired\.?$/, ''); // Taleo writes "First Name required." and "Zip/Postal Code . Required."
 
   const hintNorm = (s) => (s || '')
     .replace(/([a-z])([A-Z])/g, '$1 $2')
@@ -540,8 +544,10 @@
   }
 
   // A label tidied for the report: no required-markers, no extra spaces, not too long.
-  const tidy = (s) => String(s || '').replace(/[*✱]/g, ' ').replace(/\((required|optional)\)/gi, ' ').replace(/\s+/g, ' ').trim().slice(0, 200);
-  const isRequired = (el, raw) => !!(el && (el.required || el.getAttribute('aria-required') === 'true')) || /[*✱]|\(required\)/i.test(raw || '');
+  // Taleo ends a required box's label with "required.", " . Required." or " . Required" (see norm).
+  const TALEO_REQUIRED = /(\s*\.\s*\brequired\.?|\s+required\.)\s*$/i;
+  const tidy = (s) => String(s || '').replace(/[*✱]/g, ' ').replace(/\((required|optional)\)/gi, ' ').replace(/\s+/g, ' ').trim().replace(TALEO_REQUIRED, '').slice(0, 200);
+  const isRequired = (el, raw) => !!(el && (el.required || el.getAttribute('aria-required') === 'true')) || /[*✱]|\(required\)/i.test(raw || '') || TALEO_REQUIRED.test(String(raw || '').trim());
 
   function hintsFor(el) {
     return [el.getAttribute('name'), el.id, el.getAttribute('data-automation-id'), el.getAttribute('data-qa'), el.getAttribute('data-testid')]
@@ -1050,11 +1056,15 @@
     return type === 'month' ? `${d.getFullYear()}-${mm}` : `${d.getFullYear()}-${mm}-${dd}`;
   }
 
-  // JazzHR starts its gender and race lists on "Decline to answer", chosen in the page's own HTML. That's the
-  // form's default, not an answer anyone gave, so the profile's answer still goes in (and with no profile answer
-  // the list is reported as left, not as already filled).
+  // JazzHR starts its gender and race lists on "Decline to answer", chosen in the page's own HTML, and Taleo starts
+  // every list (State, Primary Number) on "Not Specified", whether or not its HTML marks it chosen. That's the form's
+  // default, not an answer anyone gave, so the profile's answer still goes in (and with no profile answer the list
+  // is reported as left, not as already filled).
   const DEFAULT_DECLINE = /^(decline to (answer|state|identify|self[- ]identify)|i (don'?t|do not) wish to (answer|self[- ]identify)|prefer not to (say|answer|disclose))\b/i;
-  const pageDefault = (el, o) => el.selectedIndex === 0 && o.defaultSelected && DEFAULT_DECLINE.test(String(o.text).trim());
+  const pageDefault = (el, o) => {
+    const t = String(o.text).trim();
+    return el.selectedIndex === 0 && ((o.defaultSelected && DEFAULT_DECLINE.test(t)) || /^not specified$/i.test(t));
+  };
 
   // took: checking a box just filled, where the page's default can be the answer chosen (a profile that declines).
   function hasValue(el, took = false) {
@@ -1258,6 +1268,34 @@
     if (d.length === 10 && !s.startsWith('+')) return d;
     if (d.length === 11 && d.startsWith('1')) return d.slice(1); // "+1 415 ...", "1-415-..."
     return null;
+  }
+
+  // A phone box whose label shows the format it takes ("Cellular Number . 999-999-9999" on Taleo, which refuses
+  // anything else on Save and Continue) gets the number's ten digits in that format. Otherwise the profile's own.
+  const PHONE_FORMAT = /(\(9{3}\) ?|9{3}[-. ]?)9{3}[-. ]?9{4}/;
+  function phoneValue(p, label) {
+    const m = PHONE_FORMAT.exec(label || '');
+    const d = m && phoneDigits(p.phone);
+    if (!d) return p.phone;
+    let i = 0;
+    return m[0].replace(/9/g, () => d[i++]);
+  }
+
+  // Taleo puts a hidden "Authentication" box (User Name and Password, for confirming a changed email) on every page
+  // of its application, and Chrome's password manager types the saved user name, your email, into a visible box
+  // near it: the license Number/ID, a job's supervisor phone, the comment on an attached file (Massachusetts,
+  // 2026-12-15; the comment went out with the application). So on Taleo a box holding exactly your email whose
+  // label isn't about an email, a user name or a contact is emptied, and the report says so.
+  const TALEO = /(^|\.)taleo\.net$/.test(location.hostname);
+  const EMAIL_LABEL = /\be[ -]?mail\b|\buser ?name\b|\blog ?in\b|\bcontact\b/;
+  function tidyStrayEmail(el, raw, label, p, stats) {
+    const email = String(p.email || '').trim().toLowerCase();
+    const was = String(el.value || '').trim();
+    if (!email || was.toLowerCase() !== email || el.type === 'email' || EMAIL_LABEL.test(label)) return false;
+    setValue(el, '');
+    if (String(el.value || '').trim()) return false; // the box kept it: reported as Already filled
+    stats.tidied.push({ label: tidy(raw), was, now: '' });
+    return true;
   }
 
   // True when the box held the profile's number in another format and now holds its digits.
@@ -1869,6 +1907,13 @@
   // The question a group of radio buttons or checkboxes answers, as written on the form
   // (callers lowercase it with norm() for matching).
   function groupQuestion(radios, box) {
+    // Taleo Business Edition's "Select All That Apply..." lists: the checkboxes sit in a popup headed "Answers", and
+    // the question is the label of the box that opens it (that box is skipped in fill()).
+    const tbe = box.closest('.oracletaleocwsv2-multiselect');
+    if (tbe) {
+      const l = tbe.querySelector('label.form-label');
+      if (l && norm(cleanText(l))) return cleanText(l);
+    }
     if (box.tagName === 'FIELDSET') {
       const lg = box.querySelector('legend');
       if (lg) { const t = cleanText(lg); if (norm(t)) return t; }
@@ -2121,6 +2166,9 @@
       // Oracle puts a hidden copy beside each text area (aria-hidden, to size it); same treatment.
       if ((tag === 'INPUT' || tag === 'TEXTAREA') && el.getAttribute('aria-hidden') === 'true') continue;
       if (tag === 'INPUT' && el.getAttribute('data-uxi-widget-type') === 'selectinput') { noteSearchList(el, stats); continue; }
+      // Taleo Business Edition's "Select All That Apply..." box only shows what its popup's checkboxes hold; the
+      // checkboxes are the answer (see groupQuestion). "Yes" went into it on "What is your work authorization?".
+      if (tag === 'INPUT' && el.classList.contains('oracletaleocwsv2-multiselect-input')) continue;
 
       // Workday-style dropdown: a button that opens a list, showing the current choice as its text.
       if (tag === 'BUTTON') {
@@ -2189,7 +2237,9 @@
         const note = companyWithLocation(el);
         if (note) { noteLeft(el, stats, entryLabel(el, raw), 'text', { note }); continue; }
       }
-      if (hasValue(el)) { // never overwrite (Workday's copied work descriptions, phone format and first name aside)
+      // Taleo's stray email (tidyStrayEmail): emptied, then the box is treated like any empty one below.
+      if (TALEO && kind !== 'select' && hasValue(el)) tidyStrayEmail(el, raw, label, p, stats);
+      if (hasValue(el)) { // never overwrite (Workday's copied work descriptions, phone format, first name and Taleo's stray email aside)
         notePrefilled(stats, raw, kind === 'select' ? el.options[el.selectedIndex].text : el.value, res && res.rule && res.rule.name ? res.value : null);
         continue;
       }

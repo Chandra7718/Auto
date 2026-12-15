@@ -25,11 +25,13 @@ Click **Fill with AutoInternship** on the right edge of the application page. A 
 
 On forms with several steps (Workday's **Save and Continue**), fill again on each step. Running it twice is safe.
 
-iCIMS shows its last step's forms (veteran, disability) in a frame. AutoInternship adds an **Open this form on its own page** link above it; open it there and fill as usual.
+iCIMS shows its last step's forms (veteran, disability), and sometimes whole steps after you sign in, in a frame. AutoInternship adds an **Open this form on its own page** link above it; open it there and fill as usual.
 
 Some forms (SmartRecruiters) keep their upload box inside the site's own page components, where Claude's browser tools can't reach it. AutoInternship adds a plain box below it, such as **Resume file (AutoInternship)**. A file put there goes to the form's box, and a line under it says whether the form shows it.
 
 On Workday's work experience step, it also tidies each job's description that Workday copied from your resume: it joins lines broken in the middle of a sentence, puts back the first "•", and removes another section's heading or the next job's first line copied in at the end. The panel lists what it changed. A description it can't sort out, or whose last bullet stops mid-sentence, is left as it is and listed as left. It also turns your phone number into the plain digits Workday's phone box takes when Workday copied it with a "+1" and brackets, puts back the rest of a two-word first name Workday cut short (emptying Middle Name when that's where the rest went), and lists a job's company box that ends with that job's location, or that sits beside an empty location box.
+
+On Taleo, a box holding exactly your email that isn't asking for one (Chrome's saved sign-in can type it into nearby boxes) is emptied, and the panel lists it.
 
 ## Use with Claude
 

@@ -105,8 +105,11 @@ types a password in both and clicks Submit (filling.md, "Sign-ins and accounts")
 Choose Password and Retype Password boxes at the top is a form page too: fill all of it but those two; its Apply
 button sends the application, like Submit. Open iCIMS at the Application
 link (it ends in mobile=true&needsRedirect=false). If find shows an "iCIMS Content iFrame" where the page's fields
-should be (it happens after the user signs in or makes the login), or a page shows only "Skip Branding", open the
-tab's address with mobile=true&needsRedirect=false in its query (in place of mobile=false) in a new tab
+should be (it happens after the user signs in or makes the login), click the "Open this form on its own page
+(AutoInternship)" link above it by reference and carry on in that tab; if that opens a login page, go back
+(navigate with back), stop and hand the step over as it is (the user is still signed in there: never ask for
+another sign-in). With no link after a second look 5 seconds later, or when a page shows only "Skip Branding",
+open the tab's address with mobile=true&needsRedirect=false in its query (in place of mobile=false) in a new tab
 (tabs_create_mcp) and carry on there, leaving the old tab as it is; if the new tab shows the same, stop and hand
 the step over. Never click "Skip Branding" (filling.md, "Keep browser work cheap").
 A form that find can't see, inside an "iCIMS Form" frame (iCIMS's last step: veteran, disability), has an "Open

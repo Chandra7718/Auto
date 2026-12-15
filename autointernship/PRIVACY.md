@@ -35,7 +35,7 @@ This project also has Claude skills that can read `profile.json` from your job-s
 ## Permissions
 
 - **Storage**: keeps your profile, resume and setting on your device.
-- **Access to job application sites** (greenhouse.io, lever.co, ashbyhq.com, myworkdayjobs.com, myworkday.com, myworkdaysite.com, smartrecruiters.com, workable.com, icims.com, jobvite.com, bamboohr.com, applytojob.com (JazzHR), recruiting.paylocity.com, jobs.dayforcehcm.com (Dayforce), Oracle Recruiting Cloud on oraclecloud.com, and SAP SuccessFactors career sites on successfactors.com, successfactors.eu, sapsf.com, sapsf.eu and ns2cloud.com): shows the Fill button on application pages and fills their forms, including forms inside embedded frames.
+- **Access to job application sites** (greenhouse.io, lever.co, ashbyhq.com, myworkdayjobs.com, myworkday.com, myworkdaysite.com, smartrecruiters.com, workable.com, icims.com, jobvite.com, bamboohr.com, applytojob.com (JazzHR), recruiting.paylocity.com, jobs.dayforcehcm.com (Dayforce), taleo.net (Taleo), Oracle Recruiting Cloud on oraclecloud.com, and SAP SuccessFactors career sites on successfactors.com, successfactors.eu, sapsf.com, sapsf.eu and ns2cloud.com): shows the Fill button on application pages and fills their forms, including forms inside embedded frames.
 - **activeTab and scripting**: fill the page you're on when you use the popup or the keyboard shortcut.
 
 ## Deleting your data

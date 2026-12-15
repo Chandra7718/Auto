@@ -98,7 +98,7 @@ class Closed(Failed):
 ALLOW = ['boards.greenhouse.io', 'job-boards.greenhouse.io', 'boards-api.greenhouse.io', 'jobs.ashbyhq.com', 'api.ashbyhq.com',
          'api.lever.co', 'api.smartrecruiters.com', 'ats.rippling.com', '*.myworkdayjobs.com', '*.myworkdaysite.com', '*.oraclecloud.com',
          '*.icims.com', 'www.atlassian.com', 'www.amazon.jobs', 'lifeattiktok.com', 'jobs.bytedance.com', 'www.metacareers.com',
-         'apply.workable.com', 'recruiting.paylocity.com', '*.applytojob.com']
+         'apply.workable.com', 'recruiting.paylocity.com', '*.applytojob.com', '*.taleo.net']
 
 
 # Being a polite client is what keeps these lookups from being blocked: say what we are, never send more than
@@ -586,6 +586,61 @@ def successfactors(body, final):
             'description': section_text(inner_html(body, m)), 'questions': [], 'self_id': [], 'consent': [], 'form_note': ''}
 
 
+TALEO_DATE = re.compile(r'^([A-Z][a-z]{2}) (\d{1,2}), (20\d{2})\b')
+TALEO_PLACE = re.compile(r'^(United States|USA|US|[A-Z][a-z]+( [A-Z][a-z]+)*)-[A-Za-z][^-<]*-[A-Za-z]')  # country-state-city[-street]
+
+
+def taleo(p):
+    """A Taleo career section's job page (<company>.taleo.net/careersection/<section>/jobdetail.ftl?job=N). Its
+    fields aren't in the HTML: the page keeps them in a hidden "initialHistory" value, split by "!|!", with the
+    posting's HTML parts marked "!*!" (each part twice) and the other fields (place, organization, schedule,
+    dates) after them. Some sites escape ":" as "\\:", others write it all percent-encoded. A page without it
+    (Textron 342925, which a batch couldn't read either, 2026-11-21) goes to the browser."""
+    final, body = page(p['url'])
+    m = re.search(r'(?is)<input\b[^>]*\bid="initialHistory"[^>]*\bvalue="([^"]*)"', body)
+    if not m or 'requisitionDescriptionInterface' not in m.group(1):
+        raise Failed("couldn't read this Taleo page. Open it in the browser.")
+    raw = html.unescape(m.group(1))
+
+    def text(s):
+        s = urllib.parse.unquote(s) if re.search(r'%[0-9A-Fa-f]{2}', s) else s
+        return s.replace('\\:', ':').replace('\\\\', '\\')
+
+    parts = [text(x) for x in raw.split('!|!')]
+    og = re.search(r'(?is)<meta[^>]+property="og:title"[^>]+content="([^"]*)"', body)
+    role = text(html.unescape(og.group(1))).strip() if og else (parts[12].strip() if len(parts) > 12 else '')
+    desc, fields = [], []
+    end = next((i for i in range(8, len(parts)) if parts[i].startswith('Submission for the position')), len(parts))
+    for x in parts[13:end]:
+        if x.startswith('!*!'):
+            if not desc or desc[-1] != x:
+                desc.append(x)
+        elif x.strip() and (not fields or fields[-1] != x.strip()):
+            fields.append(x.strip())
+    if not desc:
+        raise Failed("couldn't read this Taleo page. Open it in the browser.")
+    place = next((f for f in fields if TALEO_PLACE.match(f) and '<' not in f), '')
+    if place:  # "United States-Massachusetts-Boston-10 Park Plaza"
+        bits = place.split('-')
+        place = ', '.join(reversed(bits[1:3])) + (f', {bits[0]}' if bits[0] not in ('United States', 'USA', 'US') else '')
+    posted = deadline = ''
+    for f in fields:
+        d = TALEO_DATE.match(f)
+        if d:
+            when = dt.datetime.strptime(' '.join(d.groups()), '%b %d %Y').date()
+            if when <= dt.date.today():
+                posted = posted or when.isoformat()
+            else:
+                deadline = deadline or when.isoformat()
+    t = re.search(r'(?is)<title>(.*?)</title>', body)
+    company = plain(t.group(1)).rpartition(' - ')[2].strip() if t and ' - ' in plain(t.group(1)) else ''
+    host = urllib.parse.urlparse(final).netloc.lower().split('.')[0]
+    return {'company': company or host.title(), 'company_from_url': not company, 'role': role, 'location': place,
+            'deadline': deadline, 'pay': '', 'posted': posted,
+            'description': '\n\n'.join(section_text(x[3:]) for x in desc), 'questions': [], 'self_id': [], 'consent': [],
+            'form_note': 'Taleo shows its application questions only after sign-in, so none are listed here.'}
+
+
 def json_ld_posting(body):
     """The schema.org JobPosting that many career sites put in their pages for search engines (Meta, iCIMS, Jibe,
     Eightfold, Paylocity on 2026-11-08), or None."""
@@ -879,6 +934,9 @@ def parse(url):
     if host == 'apply.workable.com':
         m = re.match(r'/([^/]+)/j/([0-9A-Za-z]+)', path)
         return 'workable', m and {'account': m.group(1), 'shortcode': m.group(2).upper()}
+    # Taleo's career sections; Taleo Business Edition (*.tbe.taleo.net) pages carry JobPosting data, read as 'other'.
+    if host.endswith('.taleo.net') and not host.endswith('.tbe.taleo.net') and re.search(r'/careersection/[^/]+/jobdetail\.ftl$', path):
+        return 'taleo', (q.get('job') or [None])[0] and {'url': url.strip()}
     if host == 'recruiting.paylocity.com':
         m = re.search(r'/Recruiting/Jobs/(?:Details|Apply)/(\d+)', path, re.I)
         return 'paylocity', m and {'id': m.group(1)}
@@ -892,7 +950,7 @@ ATLASSIAN_ICIMS = {'careers-americas.icims.com', 'campus-americas.icims.com'}
 
 SITES = {'greenhouse': greenhouse, 'ashby': ashby, 'lever': lever, 'workday': workday,
          'smartrecruiters': smartrecruiters, 'rippling': rippling, 'oracle': oracle, 'atlassian': atlassian,
-         'icims': icims, 'amazon': amazon, 'bytedance': bytedance, 'workable': workable, 'paylocity': paylocity,
+         'icims': icims, 'amazon': amazon, 'bytedance': bytedance, 'workable': workable, 'paylocity': paylocity, 'taleo': taleo,
          'other': other}
 
 

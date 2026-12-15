@@ -32,12 +32,21 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
 
 // An iCIMS form shown in a frame (bridge.js, "Open this form on its own page") asks for a link to it on the
 // page at the top of the tab. The address is the one Chrome reports for that frame, never one the page
-// supplies, and only an iCIMS form page's. The reply says whether the page at the top showed the link.
+// supplies, and only an iCIMS form page's or job-portal step's. A portal step's address loses in_iframe=1
+// (iCIMS sends a page carrying it back into the frame) and gains the plain mobile view, which keeps the whole
+// visit unframed. The reply says whether the page at the top showed the link.
 chrome.runtime.onMessage.addListener((msg, sender, reply) => {
   if (!msg || msg.type !== 'autointernship:framed-form' || !sender.tab || !sender.frameId) return false;
   let url;
   try { url = new URL(sender.url); } catch (_) { return false; }
-  if (url.protocol !== 'https:' || !/\.icims\.com$/.test(url.hostname) || !url.pathname.startsWith('/forms')) return false;
+  const forms = url.pathname.startsWith('/forms');
+  const portal = /^\/jobs\/\d+\//.test(url.pathname);
+  if (url.protocol !== 'https:' || !/\.icims\.com$/.test(url.hostname) || !(forms || portal)) return false;
+  if (portal) {
+    url.searchParams.delete('in_iframe');
+    url.searchParams.set('mobile', 'true');
+    url.searchParams.set('needsRedirect', 'false');
+  }
   chrome.tabs.sendMessage(sender.tab.id, { type: 'autointernship:open-frame', url: url.href }, { frameId: 0 })
     .then((r) => reply({ ok: !!(r && r.ok) }), () => reply({ ok: false }));
   return true; // the reply comes later

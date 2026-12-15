@@ -37,6 +37,7 @@ filling.md, submitting.md and batch.md name Claude in Chrome's tools. Use these 
 - `scroll_to`: not needed; locator actions scroll to the element.
 - `browser_batch`: several actions in one call.
 - `tabs_create_mcp`: a new tab through `chrome.tabs`.
+- `navigate` with `back`: go back one page in the same tab.
 - Screenshots: `tab.screenshot()`, within filling.md's limits.
 - Claude's tab group doesn't apply: skip `tabs_context_mcp`, the blank first tab and "tab group lost". Keep each application in its own tab, and never close one.
 

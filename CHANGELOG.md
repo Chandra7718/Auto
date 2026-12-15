@@ -3,8 +3,8 @@
 One version covers the extension and both Claude skills. Lines starting with "Extension:" are about the extension; the rest are about the skills. The Chrome Web Store gets a new extension only when it changed, so store versions can skip. Downloads: [releases](https://github.com/pqthangv/AutoInternshipClaude/releases).
 
 ## Unreleased
-
-Nothing yet.
+- Extension: works on Taleo application forms, and links iCIMS steps shown in a frame to their own page.
+- Reads Taleo postings.
 
 ## 1.1.20 - 2026-12-15
 - The skills also run in the ChatGPT desktop app, in beta: still fixing bugs (see the README).
