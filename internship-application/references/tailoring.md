@@ -39,7 +39,8 @@ Versions for different roles must read differently.
 
 - One page, always, filled to the bottom when the master has enough ("Filling the page"). Use the master's margins and font size unless squeezing (below).
 - Education at the top while the user is a student.
-- Every other section in the master's order, with the master's names. Never swap Experience and Projects.
+- Every other section in the master's order, with the master's names.
+- Swap Experience and Projects only when one entry in the lower section matches the posting almost exactly: it does the same kind of work the posting describes (product, platform or field) with its main tools, and nothing in the upper section shows that work. Being the strongest entry isn't enough. After a swap, that entry goes first in its section, and "What changed" in changes.md gets "Order: Projects above Experience, because <project> matches <the posting's words>."
 - Drop a section only if nothing in it is relevant and space is needed.
 
 ## Bullets per entry
