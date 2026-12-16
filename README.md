@@ -41,7 +41,7 @@ Two Claude skills and a Chrome extension that find postings, tailor a one-page r
 ## Start applying
 
 1. Make a folder for your job search with a folder named `resume` inside. Put your resume there: either your Overleaf project downloaded as **Source** (a .zip from Overleaf's menu) and unzipped, or your Word `.docx`.
-2. Optional: add `profile.json` (your standard answers, including the kinds of roles to apply to and companies to skip; use **Download backup** on the extension's profile page) and `jobs.txt` (posting links, one per line). Without `profile.json`, Claude makes one and asks only what your resume doesn't say.
+2. Optional: add `profile.json` (your standard answers, including the kinds of roles to apply to and companies to skip; use **Download backup** on the extension's profile page), `jobs.txt` (posting links, one per line) and `transcript.pdf` (attached when a form asks for a transcript). Without `profile.json`, Claude makes one and asks only what your resume doesn't say.
 3. Open the Claude desktop app, go to **Cowork** and choose your job-search folder ([help](https://support.claude.com/en/articles/13345190-get-started-with-claude-cowork)).
 4. Ask Claude to apply (see [Your first batch](#your-first-batch)). It adds `Applications/` (one folder per application) and `tracker.xlsx` to your folder.
 
