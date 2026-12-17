@@ -744,7 +744,9 @@ def from_json_ld(j, url):
         lo = v.get('minValue') or v.get('value')
         hi = v.get('maxValue')
         try:
-            pay = money(lo, s.get('currency', 'USD')) + ('' if hi in (None, lo) else ' to ' + money(hi, s.get('currency', 'USD')))
+            # A maxValue of 0 means no top of the range (Paycom's job data: "$20 to $0 per hour").
+            no_hi = hi in (None, '', lo) or float(hi) <= 0
+            pay = money(lo, s.get('currency', 'USD')) + ('' if no_hi else ' to ' + money(hi, s.get('currency', 'USD')))
             pay += f" per {str(v['unitText']).lower()}" if v.get('unitText') else ''
         except (TypeError, ValueError):
             pay = ''

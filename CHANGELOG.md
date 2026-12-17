@@ -3,8 +3,8 @@
 One version covers the extension and both Claude skills. Lines starting with "Extension:" are about the extension; the rest are about the skills. The Chrome Web Store gets a new extension only when it changed, so store versions can skip. Downloads: [releases](https://github.com/pqthangv/AutoInternshipClaude/releases).
 
 ## Unreleased
-
-Nothing yet.
+- Paycom forms: the sign-in pop-up goes to you, and filled forms are submitted before the site signs you out.
+- A degree you're still studying for is answered No, and a name too long for a form's box is shortened, without asking.
 
 ## 1.1.22 - 2026-12-16
 - Tailored resumes can put Projects above Experience when one project matches the posting almost exactly.
