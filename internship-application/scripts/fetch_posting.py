@@ -98,7 +98,8 @@ class Closed(Failed):
 ALLOW = ['boards.greenhouse.io', 'job-boards.greenhouse.io', 'boards-api.greenhouse.io', 'jobs.ashbyhq.com', 'api.ashbyhq.com',
          'api.lever.co', 'api.smartrecruiters.com', 'ats.rippling.com', '*.myworkdayjobs.com', '*.myworkdaysite.com', '*.oraclecloud.com',
          '*.icims.com', 'www.atlassian.com', 'www.amazon.jobs', 'lifeattiktok.com', 'jobs.bytedance.com', 'www.metacareers.com',
-         'apply.workable.com', 'recruiting.paylocity.com', '*.applytojob.com', '*.taleo.net', 'jobs.dover.com']
+         'apply.workable.com', 'recruiting.paylocity.com', '*.applytojob.com', '*.taleo.net', 'jobs.dover.com',
+         'paycomonline.net', 'www.paycomonline.net']
 
 
 # Being a polite client is what keeps these lookups from being blocked: say what we are, never send more than
