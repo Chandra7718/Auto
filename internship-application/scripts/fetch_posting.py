@@ -20,8 +20,13 @@ Workday (myworkdayjobs.com and myworkdaysite.com), SmartRecruiters, Rippling and
 Added 2026-11-08, when a third of the queue was on other sites: iCIMS, Atlassian's own job list (its iCIMS links
 often answer 410), Amazon, TikTok and ByteDance pages, and any page with a schema.org JobPosting (Meta, Jibe,
 Eightfold). Added 2026-11-24, when a third of batch picks were unread and several of those turned out to start too
-early: Workable, Paylocity and SuccessFactors career sites (jobs.<company>.com/job/...). Anything else, or a lookup
-that fails, is reported so that posting can be opened in the browser as before. LinkedIn is never read.
+early: Workable, Paylocity and SuccessFactors career sites (jobs.<company>.com/job/...). Eightfold got its own
+reader on 2026-12-17 (see eightfold()). Anything else, or a lookup that fails, is reported so that posting can be
+opened in the browser as before. LinkedIn is never read.
+
+A posting page can still list a job the site that holds its form has closed, or point to another site for the form
+altogether. When the script finds where the form is, it says so as "apply_url" (the file's "Apply at:" line), and it
+checks that site too where it can: icims_behind(), oracle_behind() and eightfold().
 
 --profile screens each posting against the user's status, degree and availability before anyone tailors for it:
 "skip" when it plainly rules the user out (excludes F-1 students or temporary visas, no CPT or OPT, permanent work
@@ -75,7 +80,12 @@ import find_internships as fi  # noqa: E402  (the queue search: one reading of r
 
 
 class Failed(Exception):
-    """A posting this script can't fetch; the message says why and what to do instead."""
+    """A posting this script can't fetch; the message says why and what to do instead. apply_url: where its form is,
+    when the script found that much (the browser check should start there)."""
+
+    def __init__(self, message, apply_url=None):
+        super().__init__(message)
+        self.apply_url = apply_url
 
 
 class Blocked(Failed):
@@ -99,7 +109,7 @@ ALLOW = ['boards.greenhouse.io', 'job-boards.greenhouse.io', 'boards-api.greenho
          'api.lever.co', 'api.smartrecruiters.com', 'ats.rippling.com', '*.myworkdayjobs.com', '*.myworkdaysite.com', '*.oraclecloud.com',
          '*.icims.com', 'www.atlassian.com', 'www.amazon.jobs', 'lifeattiktok.com', 'jobs.bytedance.com', 'www.metacareers.com',
          'apply.workable.com', 'recruiting.paylocity.com', '*.applytojob.com', '*.taleo.net', 'jobs.dover.com',
-         'paycomonline.net', 'www.paycomonline.net']
+         'paycomonline.net', 'www.paycomonline.net', '*.eightfold.ai']
 
 
 # Being a polite client is what keeps these lookups from being blocked: say what we are, never send more than
@@ -112,7 +122,8 @@ _last_request = {}  # site -> when we last asked it
 
 def get(url, data=None, headers=None, raw=False, gone=False):
     """gone: this URL is the posting itself, so "not found" means it has closed. Not for lookups on the way to it:
-    Greenhouse's embed page answers 404 for some open postings (Jane Street's gh_jid links)."""
+    Greenhouse's embed page answers 404 for some open postings (Jane Street's gh_jid links). It can also be a test
+    of the "not found" answer's text, for a lookup that answers 404 to a bad address as well as to a closed posting."""
     host = urllib.parse.urlparse(url).netloc
     req = urllib.request.Request(url, data=data, headers={'User-Agent': USER_AGENT, 'Accept': 'application/json',
                                                           **(headers or {})})
@@ -137,7 +148,7 @@ def get(url, data=None, headers=None, raw=False, gone=False):
                 time.sleep(min(int(after) if after.isdigit() else 5, 10))
                 continue
             if e.code in (404, 410):
-                if gone:
+                if gone is True or (callable(gone) and gone(e.read().decode('utf-8', 'replace'))):
                     raise Closed('closed: the site says this posting no longer exists.')
                 raise Failed('not found: the posting may have closed. Open it in the browser to check.')
             if e.code in (429, 503):
@@ -145,7 +156,7 @@ def get(url, data=None, headers=None, raw=False, gone=False):
             # Workday answers a removed posting with 403 and its own error code S22 ("permission denied"), not 404.
             # Checked 2026-11-17: the five postings agents had found closed in the browser all gave S22; open ones
             # gave 200 (or Cloudflare's 429 page, which says nothing about the posting).
-            if e.code == 403 and gone and '"S22"' in e.read().decode('utf-8', 'replace').replace(' ', ''):
+            if e.code == 403 and gone is True and '"S22"' in e.read().decode('utf-8', 'replace').replace(' ', ''):
                 raise Closed('closed: the site says this posting no longer exists.')
             if e.code in (401, 403):
                 raise Failed('the site refused the lookup (some sites block scripts). Open it in the browser.')
@@ -808,23 +819,111 @@ def visible_text(body):
     return re.sub(r'\s+', ' ', html.unescape(re.sub(r'<[^>]+>', ' ', text)))
 
 
+def says_closed(body):
+    """Whether a page without job data says its posting is gone (the wordings above)."""
+    if json_ld_posting(body) or 'class="jobdescription' in body:
+        return False
+    text = visible_text(body)
+    return bool(CLOSED_PAGE.search(text) or (SF_TITLE.search(body) and SF_CLOSED.search(text)))
+
+
+ORACLE_LINK = re.compile(r'https?://([a-z0-9.-]+\.oraclecloud\.com)/hcmUI/CandidateExperience/([A-Za-z-]+)/sites/([A-Za-z0-9_]+)/'
+                         r'(?:job|jobs/preview|requisitions/preview)/(\d+)', re.I)
+
+
+def oracle_behind(url, body):
+    """The Oracle posting behind a company's own job page, from its Apply link (Phenom career sites keep it as
+    "applyUrl": .../sites/CX_1/jobs/preview/<id>/easy-apply/...), checked in Oracle's job data: the address of its job
+    page there, or None when the page names no single Oracle posting with the page's job number.
+
+    A company's page can go on listing a job after Oracle has taken it down: on 2026-12-10 one did, the posting was
+    tailored, and its filler found the form gone. Raises Failed (with apply_url) when Oracle doesn't find the posting.
+    That alone isn't proof it closed (a made-up site number also finds nothing), but here the site number comes from
+    the company's own page, so it's worth a look in the browser before anyone tailors for it."""
+    numbers = set(re.findall(r'\d+', urllib.parse.urlparse(url).path))
+    links = dict.fromkeys((m.group(1).lower(), m.group(2), m.group(3), m.group(4))
+                          for m in ORACLE_LINK.finditer(body.replace('\\/', '/')) if m.group(4) in numbers)
+    if len(links) != 1:
+        return None
+    host, lang, site, jid = next(iter(links))
+    link = f'https://{host}/hcmUI/CandidateExperience/{lang}/sites/{site}/job/{jid}'
+    try:
+        oracle({'host': host, 'lang': lang, 'site': site, 'id': jid})
+    except Failed as e:
+        if str(e).startswith('not found'):
+            raise Failed("the company's page lists this posting, but Oracle's job data doesn't find it: it may have "
+                         'closed. Open its Apply at address in the browser to check.', apply_url=link)
+    return link
+
+
 def other(p):
     """A site without a reader of its own: its page's JobPosting data, or a SuccessFactors career site's page."""
     final, body = page(p['url'])
+    if says_closed(body):
+        raise Closed('closed: the site says this posting no longer exists.')
     j = json_ld_posting(body)
-    if not j and 'class="jobdescription' not in body:
-        text = visible_text(body)
-        if CLOSED_PAGE.search(text) or (SF_TITLE.search(body) and SF_CLOSED.search(text)):
-            raise Closed('closed: the site says this posting no longer exists.')
     if not j:
         d = successfactors(body, final)
         if d and d['description']:
             return d
         raise Failed('not a site with public job data here. Open it in the browser.')
     d = from_json_ld(j, final)
-    apply = icims_behind(final, body)
+    apply = icims_behind(final, body) or oracle_behind(final, body)
     if apply:
         d['apply_url'] = apply
+    return d
+
+
+def eightfold_link(url):
+    """Eightfold's apply_redirect_url as a working address: one company's came with its query joined by "&" and no
+    "?" (".../job-invite/1234&jobPipeline=Eightfold&lang=en_US"), which its site answered with its home page."""
+    return url.replace('&', '?', 1) if '?' not in url and '&' in url else url
+
+
+def eightfold_gone(text):
+    """Eightfold's own answer for a closed posting, as opposed to a 404 page for a bad address."""
+    try:
+        return (json.loads(text).get('error') or {}).get('message') == 'Position not found'
+    except (ValueError, AttributeError):
+        return False
+
+
+def eightfold(p):
+    """An Eightfold career site (<company>.eightfold.ai/careers/job/<id>, or a link with ?pid=<id>).
+
+    Its job page carries JobPosting data for an open posting and none for a closed one, and a script draws the rest,
+    so a closed posting used to look unreadable and went to the browser. Eightfold's position_details lookup says it
+    plainly: a closed posting answers {"status": 404, "error": {"message": "Position not found"}}, an open one its data
+    with applyAction "allowed" (checked 2026-12-17: open postings on six sites, closed ones on six). A wrong domain=
+    gets an HTML 404 page instead, so the lookup leaves domain out, which every site answered without.
+
+    Some companies take applications on another site, which the job data names as apply_redirect_url. One company's
+    Eightfold pages say "The job you are looking for may have closed" for every posting, open ones included, and a
+    filler skipped an open posting for it (2026-12-17). Such a posting gets that site's address as apply_url (the
+    file's "Apply at:" line, the filler's link), after a look at whether that site says it closed."""
+    base = f"https://{p['host']}"
+    try:
+        get(f"{base}/api/pcsx/position_details?position_id={p['id']}&hl=en", gone=eightfold_gone)
+    except Failed as e:
+        if isinstance(e, Closed):
+            raise
+        # Any other answer says nothing about the posting; the page below still shows whether it's open.
+    d = other({'url': p['url']})
+    try:
+        link = str(get(f"{base}/api/apply/v2/jobs/{p['id']}").get('apply_redirect_url') or '').strip()
+    except Failed:
+        return d
+    if not link.startswith('http'):
+        return d
+    d['apply_url'] = link = eightfold_link(link)
+    try:
+        final, body = page(link)
+    except Failed:
+        return d
+    if says_closed(body):
+        raise Closed('closed: the site that takes its applications says this posting no longer exists.')
+    if urllib.parse.urlparse(final).path.strip('/'):  # the posting's page, not the site's home page
+        d['apply_url'] = final
     return d
 
 
@@ -988,6 +1087,11 @@ def parse(url):
     if host == 'recruiting.paylocity.com':
         m = re.search(r'/Recruiting/Jobs/(?:Details|Apply)/(\d+)', path, re.I)
         return 'paylocity', m and {'id': m.group(1)}
+    if host.endswith('.eightfold.ai'):
+        # /careers/job/<id>, or ?pid=<id> on the older /careers links and on /careers/apply after Apply Now
+        m = re.search(r'/careers/job/(\d+)', path)
+        pid = m.group(1) if m else (q.get('pid') or [''])[0]
+        return 'eightfold', {'host': host, 'id': pid, 'url': url.strip()} if pid.isdigit() else None
     if 'linkedin.com' in host:
         return None, None  # never read LinkedIn (SKILL.md)
     return 'other', {'url': url.strip()}
@@ -999,7 +1103,7 @@ ATLASSIAN_ICIMS = {'careers-americas.icims.com', 'campus-americas.icims.com'}
 SITES = {'greenhouse': greenhouse, 'ashby': ashby, 'lever': lever, 'workday': workday,
          'smartrecruiters': smartrecruiters, 'rippling': rippling, 'oracle': oracle, 'atlassian': atlassian,
          'icims': icims, 'amazon': amazon, 'bytedance': bytedance, 'workable': workable, 'paylocity': paylocity, 'taleo': taleo, 'dover': dover,
-         'other': other}
+         'eightfold': eightfold, 'other': other}
 
 
 # ---- eligibility screen: the posting's own words against the profile, before anyone tailors for it ----
@@ -1754,7 +1858,7 @@ def cover_letter(site, p):
 
 SOURCE = {'other': 'the posting page', 'icims': 'the iCIMS posting page', 'amazon': 'the Amazon posting page',
           'bytedance': 'the posting page', 'atlassian': "Atlassian's public job list", 'paylocity': 'the Paylocity posting page',
-          'taleo': 'the Taleo posting page'}
+          'taleo': 'the Taleo posting page', 'eightfold': 'the Eightfold posting page'}
 
 
 def as_markdown(url, site, p):
@@ -1862,7 +1966,7 @@ def fetch_item(n, url, out_dir, status, rows, blocked, note_company=None):
             raise Failed(f"couldn't read the posting's id from this {site.title()} link. Open it in the browser.")
         p = SITES[site](ids)
         p['company'], p['role'] = ' '.join(str(p['company'] or '').split()), ' '.join(str(p['role'] or '').split())
-        if site == 'other' and (not p['role'] or not p['description']):
+        if site in ('other', 'eightfold') and (not p['role'] or not p['description']):
             raise Failed("the page's job data has no title or description. Open it in the browser.")
         if status:
             p['screen'], p['screen_why'] = screen({**p, 'url': url}, status)  # the link's words count for unclear titles
@@ -1903,7 +2007,9 @@ def fetch_item(n, url, out_dir, status, rows, blocked, note_company=None):
     except Failed as e:
         p = None
         item.update({'ok': False, 'error': str(e)})
-        if site == 'icims' and ids and not isinstance(e, Closed):  # the link alone gives the address
+        if e.apply_url:  # the browser check starts at the form's site (oracle_behind)
+            item['apply_url'] = e.apply_url
+        elif site == 'icims' and ids and not isinstance(e, Closed):  # the link alone gives the address
             item['apply_url'] = icims_apply(ids['host'], ids['id'])
         if isinstance(e, Blocked):
             blocked.add(e.host)
@@ -1916,7 +2022,7 @@ def fetch_item(n, url, out_dir, status, rows, blocked, note_company=None):
 
 def blocked_hint(blocked):
     # Said once, so the user can fix it in a minute instead of every posting costing a browser read.
-    extra = sorted(h for h in blocked if h not in ALLOW and not h.endswith(('.myworkdayjobs.com', '.myworkdaysite.com', '.oraclecloud.com', '.icims.com', '.applytojob.com')))
+    extra = sorted(h for h in blocked if h not in ALLOW and not h.endswith(('.myworkdayjobs.com', '.myworkdaysite.com', '.oraclecloud.com', '.icims.com', '.applytojob.com', '.eightfold.ai')))
     return {'network_blocked': sorted(blocked),
             'hint': ("This computer's network blocks the job sites, so these postings need the browser. To fetch them "
                      "without it, allow these domains in the Claude app's settings for code execution (network access): "
@@ -2213,7 +2319,8 @@ def pick_batch(a, status, rows, tracker_note):
                     hold(i, line, f'held: limit {n}{per}', who, f'its posting allows {n} applications{per}; the tracker has {count}')
                     continue
                 item['apply_limit'] = f'{n} applications{per}: "{said[:160]}"'
-        icims_host = host or (re.match(r'https://([^/]+)', item.get('apply_url') or '') or [None, None])[1]
+        # Only an iCIMS apply_url counts here: Eightfold and Oracle postings get one on other sites too.
+        icims_host = host or (re.match(r'https://([^/]+\.icims\.com)/', item.get('apply_url') or '') or [None, None])[1]
         if icims_host in hosts:
             hold(i, line, 'held: one per iCIMS site', who, 'one per iCIMS site')
             continue
