@@ -5,6 +5,7 @@ One version covers the extension and both Claude skills. Lines starting with "Ex
 ## Unreleased
 
 - Tailored resumes can put Projects above Experience when one project matches the posting almost exactly.
+- ChatGPT: forms are filled on Terra and resumes tailored on Sol, and a batch keeps its tabs in one tab group.
 
 ## 1.1.21 - 2026-12-15
 - Extension: works on Taleo, Dover, Eightfold, Rippling and Avature application forms, and links iCIMS steps shown in a frame to their own page.
