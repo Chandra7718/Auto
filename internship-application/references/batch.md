@@ -2,7 +2,7 @@
 
 Read this when the user asks to work through jobs.txt or gives several links.
 
-Use the subagent tool (Task or Agent, type `general-purpose`). Without one, follow "Without subagents" at the end. If you are ChatGPT or Codex, not Claude, read `references/chatgpt.md` first: it changes this run.
+Use the subagent tool (Task or Agent, type `general-purpose`). Without one, follow "Without subagents" at the end. If you are ChatGPT or Codex, not Claude, read `references/chatgpt.md` first: it changes this run, and `spawn_agent` is your subagent tool.
 
 - **Keep this conversation small.** Never fill, fix, check or read a form page here: not one field, not when the user says "fill Northwind", not when a subagent couldn't read the form. Start one new filling subagent for it (step 6); if that one can't read the form either, it's `Needs you`. Your only browser work is making the tab group, opening sign-in tabs (step 2), and in Submit mode closing the AutoInternship report, clicking Submit and finding the confirmation (step 7).
 - **Models.** Start filling and check subagents with the `sonnet` model when your subagent tool lets you choose (steps 4, 6 and 7). Tailoring subagents keep the default model.

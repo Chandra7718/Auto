@@ -18,7 +18,7 @@ Read this only if you are ChatGPT or Codex, not Claude. The rest of the skill wa
   Ask nothing else about permission: no question per form, per upload or per certification. Only something the user wasn't shown in these two (a new employer, a charge) gets its own question. The mode (SKILL.md, "Modes") still decides consent boxes, signatures and Submit. A filling or check subagent never asks: its prompt's "The user said" line carries the user's answers.
 - Before you ask the user anything, read all of profile.json and check the question against every `savedAnswers` entry's `match` by meaning, not by exact words: "When did you finish high school?" takes a saved "high school graduation year" (when the box takes a year or text), and "Are you in other hiring processes or holding offers?" takes a saved "currently have any offers". Ask only what nothing there answers (filling.md, "How to answer").
 - Never ask the user to choose between profile.json and a value the site prefilled or parsed from the resume: put the profile's value.
-- When ChatGPT's automatic review blocks an action (an upload, a changed field, an answer worked out from the resume, Submit), don't ask the user about it then: leave that item, go on with the rest, and list each blocked item in the batch's one hand-off or report, with this line once: "ChatGPT's automatic review blocked these. Next time, say what may be shared when you ask, for example: Apply to 6 jobs and submit, auto. You can share my tailored resumes, contact details and profile answers with each employer, and answer their questions from my profile and resume."
+- When ChatGPT's automatic review blocks an action (an upload, a changed field, an answer worked out from the resume, Submit), don't ask the user about it then: leave that item, go on with the rest, and list each blocked item in the batch's one hand-off or report, with this line once: "ChatGPT's automatic review blocked these. Next time, say what may be shared when you ask, for example: Apply to 6 jobs and submit, auto. You can share my tailored resumes, cover letters, contact details and profile answers with each employer, and answer their questions from my profile and resume."
 
 ## Browser
 
@@ -57,6 +57,8 @@ await m.tabs.group({ groupId: GROUP, tabIds: [Number(tab.id)] });
 If it says the tab is in another window, first call `await m.tabs.move(Number(tab.id), { windowId: WINDOW, index: -1 })`. If it's still refused, carry on in your own tab without retrying. To work in a tab an earlier subagent used ("continue in tab <id>", or the tab a check prompt names), take it over: `const tab = await chrome.user.claimTab((await chrome.user.openTabs()).find(t => t.id === "<id>"));`. If that says the tab is part of another browser session, open a new tab of your own (grouped as above) at the address your prompt or application-record.md gives, and continue there.
 
 ## Batch runs
+
+This skill explicitly asks for sub-agents. Every batch (a request for 2 or more jobs, work through jobs.txt, or several links) runs on subagents, and `spawn_agent` is the subagent tool batch.md means by "Task or Agent". Read all of batch.md before you start. You never tailor, fill or check a form yourself: only a filling subagent's NO BROWSER reply, or having no spawn_agent tool at all, changes that.
 
 Follow batch.md with these changes:
 
