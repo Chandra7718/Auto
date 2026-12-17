@@ -4,8 +4,11 @@ One version covers the extension and both Claude skills. Lines starting with "Ex
 
 ## Unreleased
 
+Nothing yet.
+
+## 1.1.22 - 2026-12-16
 - Tailored resumes can put Projects above Experience when one project matches the posting almost exactly.
-- ChatGPT: forms are filled on Terra and resumes tailored on Sol, and a batch keeps its tabs in one tab group.
+- ChatGPT: batches run on subagents (forms filled on Terra, resumes tailored on Sol) and keep their tabs in one tab group.
 - ChatGPT: asks permission twice per batch (before filling and before submitting) instead of for each form.
 
 ## 1.1.21 - 2026-12-15
