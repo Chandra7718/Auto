@@ -38,8 +38,22 @@ Each page says what it tests in a comment at the top, and ends with what the fil
 - `left` / `notLeft`: fields the report lists (or must not list) as left for Claude, by part of their label or note.
 - `check`: fields the report flags with a Check line. `alreadyFilled`: boxes reported as already filled, with their value. `tidied`: boxes the fill tidied (Workday).
 
+## Skill scripts and files kept in sync
+
+```
+python -m unittest discover -s tests/skill-scripts
+```
+
+- `test_fetch_posting_reads_and_screens_postings.py`: reading a posting's job data (company, place, pay, dates) and screening made-up postings against the made-up profile, with no network.
+- `test_tracker_spreadsheet.py`: `tracker.py` on a spreadsheet in a temporary folder, including several calls at once. Needs openpyxl (`pip install openpyxl`).
+- `test_files_kept_in_sync.py`: the scripts both skills carry, the profile's fields in the extension and the skill, the manifest's sites in PRIVACY.md, the skills' names, the changelog's section for the manifest's version, and a release build.
+
 ## Test data guard
 
 ```
 python -m unittest discover -s tests -p "test_*.py"
 ```
+
+## On GitHub
+
+`.github/workflows/tests.yml` runs all three on every push and pull request.
