@@ -52,9 +52,21 @@ class Browser {
       '--no-default-browser-check', '--disable-gpu', '--window-size=1280,2000', 'about:blank'];
     // GitHub's Linux runners don't allow Chrome's sandbox.
     if (process.platform === 'linux') args.unshift('--no-sandbox');
-    this.proc = spawn(findBrowser(), args, { stdio: 'ignore' });
+    // Chrome's own messages are kept, to say why it quit if it does.
+    let said = '';
+    let quit = null;
+    this.proc = spawn(findBrowser(), args, { stdio: ['ignore', 'ignore', 'pipe'] });
+    this.proc.stderr.on('data', (d) => { said = (said + d).slice(-3000); });
+    this.proc.on('exit', (code, signal) => { quit = signal || `exit code ${code}`; });
+    // Chrome writes its port to this file once it's ready. A cold start on GitHub's runners once took more than 10
+    // seconds (the wait was 10 then), so it gets a minute.
     const portFile = path.join(this.dir, 'DevToolsActivePort');
-    for (let i = 0; i < 100 && !fs.existsSync(portFile); i++) await sleep(100);
+    const ready = () => fs.existsSync(portFile) && fs.readFileSync(portFile, 'utf8').trim().split('\n').length === 2;
+    for (let waited = 0; !ready(); waited += 100) {
+      if (quit) throw new Error(`Chrome quit before it was ready (${quit}):\n${said.trim()}`);
+      if (waited >= 60000) throw new Error(`Chrome wasn't ready after 60 seconds:\n${said.trim()}`);
+      await sleep(100);
+    }
     const [port, wsPath] = fs.readFileSync(portFile, 'utf8').trim().split('\n');
     this.ws = new WebSocket(`ws://127.0.0.1:${port}${wsPath}`);
     await new Promise((resolve, reject) => { this.ws.onopen = resolve; this.ws.onerror = reject; });
@@ -155,9 +167,9 @@ async function runPage(browser, file) {
   const pages = fs.readdirSync(PAGES).filter((f) => f.endsWith('.html') && f.includes(only)).sort();
   if (!pages.length) { console.error(`No test pages match "${only}".`); process.exit(1); }
   const browser = new Browser();
-  await browser.start();
   let failed = 0;
   try {
+    await browser.start();
     for (const name of pages) {
       let r;
       try { r = await runPage(browser, path.join(PAGES, name)); } catch (e) { r = { fails: [`the page didn't run: ${e.message}`], stats: null }; }
