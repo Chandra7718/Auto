@@ -1,181 +1,328 @@
-/* AutoInternship. The interface uses the same two marks it draws on job forms:
-   solid green for "filled from your profile", dashed amber for "still empty". */
+/* AutoInternship's own pages: the popup and the profile page. They are the same file folder as the report on
+   job sites (bridge.js keeps its own copy of these colors, since a job site can't load this file): manila for
+   the shell (the popup's head, the profile page's top bar and index tabs), ink brown text, white sheets for
+   content and inputs, brass for live states (the main button, hover), and the two marks autofill.js draws on
+   fields: solid green filled, dashed amber left (or empty, or needs a look). Edge brown outlines manila
+   wherever it meets white or the page, because manila on white alone is 1.7:1. */
+
+/* The stamps' face, League Gothic (fonts/OFL.txt), ships in the extension: nothing is fetched from the web.
+   Only fixed words use it (the brand, section names, stamps), never what the student typed. */
+@font-face {
+  font-family: 'AutoInternship Stamp';
+  src: url('fonts/league-gothic.woff2') format('woff2');
+  font-display: swap;
+}
+
 :root {
-  --paper: #F2F4F7;
-  --surface: #FFFFFF;
-  --ink: #17213A;
-  --ink-soft: #3A4560;
-  --muted: #5A6478;
-  --placeholder: #8A93A5;
-  --line: #D6DCE5;
-  --line-strong: #B9C2D0;
-  --filled: #1E7B4E;
-  --filled-hover: #186842;
-  --filled-soft: #E2F1E8;
-  --on-filled: #FFFFFF;
-  --left: #9A5D08;
-  --left-line: #D99A2B;
-  --focus: #2F5BD3;
-  --danger: #B3261E;
-  --serif: "Charter", "Iowan Old Style", "Sitka Text", Cambria, Georgia, serif;
-  --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
-  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --ground: #E9EBEA;  /* the steel of the filing drawer the folders sit in */
+  --sheet: #FFFFFF;
+  --field-bg: #FFFFFF;
+  --manila: #E3C27E;
+  --tab-soft: #F6E7BF;
+  --edge: #7A5A24;
+  --ink: #3B2A1A;
+  --muted: #6B5844;
+  --placeholder: #7E6A50;
+  --field-line: #9C8B74;
+  --rule: #E8DDCB;
+  --brass: #D9A92E;
+  --brass-hover: #C99A22;
+  --brass-soft: #F6E7BF;
+  --on-brass: #3B2A1A;
+  --green: #1E7B4E;
+  --green-tint: #E3F1E8;
+  --amber: #9A5D08;
+  --amber-tint: #FBF1DE;
+  --danger: #A3261B;
+  --danger-tint: #FBEDEA;
+  --focus: #3B2A1A;
+  --shadow: 59 42 26;
+  --stamp: 'AutoInternship Stamp', 'Bahnschrift Condensed', 'Arial Narrow', sans-serif;
+  --sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
   color-scheme: light;
 }
 
+/* The folder at night: a dark brown desk, dark sheets, dimmed manila tabs and light ink. Every text pair here
+   is 4.5:1 or more, and borders and marks 3:1 or more, as in the light set. */
 @media (prefers-color-scheme: dark) {
   :root {
-    --paper: #10141B;
-    --surface: #171D27;
-    --ink: #E6EAF1;
-    --ink-soft: #C4CBD8;
-    --muted: #9AA4B5;
-    --placeholder: #6E788A;
-    --line: #2A3342;
-    --line-strong: #3B4658;
-    --filled: #4CC38A;
-    --filled-hover: #63D29C;
-    --filled-soft: #16301F;
-    --on-filled: #0B1E13;
-    --left: #E8A33D;
-    --left-line: #E8A33D;
-    --focus: #86A6FF;
-    --danger: #FF8A80;
+    --ground: #17110C;
+    --sheet: #241B14;
+    --field-bg: #1C150F;
+    --manila: #5C4829;
+    --tab-soft: #3D3018;
+    --edge: #A08458;
+    --ink: #F1E6D3;
+    --muted: #C4B196;
+    --placeholder: #A8936F;
+    --field-line: #94805F;
+    --rule: #3A2E22;
+    --brass: #D9A92E;
+    --brass-hover: #E8BC4A;
+    --brass-soft: #3D3018;
+    --on-brass: #241B14;
+    --green: #57C08A;
+    --green-tint: #173325;
+    --amber: #E5A54B;
+    --amber-tint: #3A2A12;
+    --danger: #FF8A7A;
+    --danger-tint: #3A1A16;
+    --focus: #F1E6D3;
+    --shadow: 0 0 0;
     color-scheme: dark;
   }
 }
 
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.5 var(--sans); }
-h1, h2, h3 { font-family: var(--serif); font-weight: 600; line-height: 1.25; margin: 0; }
-p { margin: 0; }
+/* The profile page's top bar is sticky: keep a field that takes focus, or a section you jump to, below it.
+   options.js sets --head-h to the bar's real height (it grows when it wraps on a narrow window). */
+html { scroll-padding-top: calc(var(--head-h, 64px) + 16px); scrollbar-color: var(--field-line) var(--ground); }
+body { margin: 0; background: var(--ground); color: var(--ink); font: 0.9375rem/1.5 var(--sans); }
+h1, h2, h3 { margin: 0; font-weight: 700; line-height: 1.2; text-wrap: balance; }
+p { margin: 0; text-wrap: pretty; }
 button, input, select, textarea { font: inherit; color: inherit; }
 [hidden] { display: none !important; }
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+::selection { background: var(--brass-soft); color: var(--ink); }
+.visually-hidden {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0;
+  overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap;
+}
+
+/* The two marks, as autofill.js draws them on job forms. */
+.mark { flex: none; display: inline-block; width: 14px; height: 14px; border: 2px solid transparent; border-radius: 3px; }
+.mark.ready { border-color: var(--green); background: var(--green-tint); }
+.mark.todo { border-style: dashed; border-color: var(--amber); }
+.mark.failed { border-color: var(--danger); background: var(--danger-tint); }
 
 /* Buttons */
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-  min-height: 36px; padding: 0 14px;
-  border: 1px solid var(--line-strong); border-radius: 8px;
-  background: var(--surface); color: var(--ink); font-weight: 600; font-size: 14px;
-  cursor: pointer; text-align: left;
+  min-height: 2.25rem; padding: 0 0.875rem;
+  border: 1px solid var(--edge); border-radius: 6px;
+  background: var(--sheet); color: var(--ink); font-weight: 600; font-size: 0.875rem; line-height: 1.2;
+  cursor: pointer;
 }
-.btn:hover { border-color: var(--ink-soft); }
-.btn.primary { background: var(--filled); border-color: var(--filled); color: var(--on-filled); }
-.btn.primary:hover { background: var(--filled-hover); border-color: var(--filled-hover); }
-.btn:disabled { opacity: 0.65; cursor: default; }
+.btn:hover { background: var(--brass-soft); }
+.btn.primary { background: var(--brass); color: var(--on-brass); }
+.btn.primary:hover { background: var(--brass-hover); }
+/* Busy, not disabled: a disabled button drops keyboard focus to the page. */
+.btn[aria-disabled="true"], .btn[aria-disabled="true"]:hover { background: var(--brass-soft); color: var(--ink); cursor: progress; }
+.btn.small { min-height: 1.75rem; padding: 0 0.625rem; font-size: 0.8125rem; }
 .link-btn {
   background: none; border: 0; padding: 2px 0; cursor: pointer;
-  color: var(--muted); font-size: 13px; text-decoration: underline; text-underline-offset: 3px;
+  color: var(--ink); font-size: 0.8125rem; text-decoration: underline; text-decoration-color: var(--edge);
+  text-underline-offset: 3px;
 }
-.link-btn:hover { color: var(--ink); }
-.link-btn.danger:hover { color: var(--danger); }
-.link-btn:disabled { visibility: hidden; }
+.link-btn:hover { text-decoration-thickness: 2px; }
+.link-btn.danger:hover { color: var(--danger); text-decoration-color: var(--danger); }
 /* Links out to the project page, where the Claude skills are. They open in a new tab. */
-.out-link { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
-.out-link:hover { color: var(--filled); }
+.out-link { color: var(--ink); text-decoration: underline; text-decoration-color: var(--edge); text-underline-offset: 3px; white-space: nowrap; }
+.out-link:hover { text-decoration-thickness: 2px; }
+.out-icon { width: 0.7em; height: 0.7em; margin-left: 0.25em; vertical-align: 0.05em; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 
-/* Form fields */
-.field { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
-.field > span { font-size: 13px; color: var(--muted); }
+/* Form fields. A field is either a label holding its words and its box, or (with a hint under the box) a div
+   holding that label and the hint, so the hint describes the box without becoming part of its name. */
+.field { display: flex; flex-direction: column; gap: 0.3rem; min-width: 0; }
+.field > label { display: flex; flex-direction: column; gap: 0.3rem; min-width: 0; }
+.field > span, .field > label > span { font-size: 0.8125rem; font-weight: 600; color: var(--ink); }
 .field input, .field select, .field textarea {
-  width: 100%; padding: 8px 10px;
-  border: 1px solid var(--line); border-radius: 6px; background: var(--surface);
+  width: 100%; min-height: 2.375rem; padding: 0.45rem 0.625rem;
+  border: 1px solid var(--field-line); border-radius: 5px; background: var(--field-bg);
 }
-.field textarea { resize: vertical; min-height: 76px; line-height: 1.45; }
-.field input::placeholder, .field textarea::placeholder { color: var(--placeholder); }
-.field input:focus, .field select:focus, .field textarea:focus { outline: 2px solid var(--focus); outline-offset: -1px; border-color: transparent; }
+.field textarea { resize: vertical; min-height: 4.75rem; line-height: 1.45; }
+.field input:hover, .field select:hover, .field textarea:hover { border-color: var(--edge); }
+.field input:focus-visible, .field select:focus-visible, .field textarea:focus-visible { border-color: var(--edge); }
+.field input::placeholder, .field textarea::placeholder { color: var(--placeholder); font-style: italic; opacity: 1; }
+.field [aria-invalid="true"] { border: 2px dashed var(--amber); padding: calc(0.45rem - 1px) calc(0.625rem - 1px); }
+.hint { font-size: 0.8125rem; line-height: 1.4; color: var(--muted); }
+.field-msg { font-size: 0.8125rem; line-height: 1.4; font-weight: 600; color: var(--amber); }
+.field-msg:empty { display: none; }
+input[type="checkbox"] { accent-color: var(--brass); }
+
+.checks { border: 0; margin: 0; padding: 0; min-width: 0; }
+.checks legend { padding: 0; margin-bottom: 0.4rem; font-size: 0.8125rem; font-weight: 600; }
+.check-row { display: flex; flex-wrap: wrap; gap: 0.5rem 1.25rem; margin-bottom: 0.35rem; }
+.check { display: inline-flex; align-items: center; gap: 0.45rem; cursor: pointer; }
+.check input { width: 1rem; height: 1rem; margin: 0; }
 
 /* ---------- Profile page ---------- */
-.topbar {
-  position: sticky; top: 0; z-index: 5;
-  display: flex; align-items: center; justify-content: space-between; gap: 16px;
-  padding: 12px 28px;
-  background: color-mix(in srgb, var(--paper) 90%, transparent);
-  backdrop-filter: blur(8px);
-  border-bottom: 1px solid var(--line);
+
+/* The top bar is the folder's manila edge: the brand, whether changes are saved, and whether Claude's copy
+   (profile.json) is up to date. Below 780 px it also carries the sections as a row of index tabs. */
+.topbar { position: sticky; top: 0; z-index: 5; background: var(--manila); border-bottom: 1px solid var(--edge); box-shadow: 0 1px 4px rgb(var(--shadow) / 0.12); }
+.topbar-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px 20px; flex-wrap: wrap;
+  max-width: calc(62rem + 56px); margin: 0 auto; padding: 10px 28px;
 }
-.brand { display: flex; align-items: center; gap: 10px; font-family: var(--serif); font-size: 18px; font-weight: 600; }
-.save-status { font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 8px; }
-.save-status::before { content: ""; width: 18px; height: 11px; border-radius: 3px; border: 2px dashed var(--left-line); }
-.save-status.saved::before { border-style: solid; border-color: var(--filled); background: var(--filled-soft); }
+.brand { display: flex; align-items: center; gap: 10px; }
+.wordmark { font: 400 1.625rem/1 var(--stamp); letter-spacing: 0.035em; text-transform: uppercase; color: var(--ink); padding-top: 3px; }
+.status { display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+.pill {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 2rem; padding: 3px 10px;
+  background: var(--sheet); border: 1px solid var(--edge); border-radius: 6px;
+  font-size: 0.8125rem; line-height: 1.3; color: var(--ink);
+}
+.pill .btn.small { margin: -1px -6px -1px 2px; }
+.pill:focus-visible { outline-offset: 3px; }
+.save-status.failed { border-color: var(--danger); }
+.save-status.failed span { color: var(--danger); font-weight: 600; }
+.fresh .short { display: none; }
 
 .layout {
-  display: grid; grid-template-columns: 200px minmax(0, 700px); gap: 48px;
-  max-width: 1000px; margin: 0 auto; padding: 36px 28px 120px;
+  display: grid; grid-template-columns: 13rem minmax(0, 46rem); gap: 3rem;
+  max-width: calc(62rem + 56px); margin: 0 auto; padding: 2.25rem 28px 7rem;
 }
-.toc { position: sticky; top: 84px; align-self: start; display: flex; flex-direction: column; }
+
+/* The table of contents is a stack of index tabs, each with its section's mark. The section you're reading is
+   white, like the sheet it names. */
+.toc { position: sticky; top: calc(var(--head-h, 64px) + 1.5rem); align-self: start; display: flex; flex-direction: column; gap: 4px; }
 .toc a {
-  color: var(--muted); text-decoration: none; font-size: 14px;
-  padding: 5px 12px; border-left: 2px solid var(--line);
+  display: flex; align-items: center; gap: 9px; padding: 6px 10px;
+  background: var(--manila); border: 1px solid var(--edge); border-radius: 8px 2px 2px 8px;
+  color: var(--ink); text-decoration: none; font-size: 0.875rem; line-height: 1.25;
 }
-.toc a:hover { color: var(--ink); border-left-color: var(--ink-soft); }
+.toc a:hover { background: var(--tab-soft); }
+.toc a[aria-current="true"] { background: var(--sheet); font-weight: 700; }
+.toc a .mark { visibility: hidden; }
+.toc a .mark.ready, .toc a .mark.todo { visibility: visible; }
+.toc-legend { display: grid; gap: 4px; margin-top: 12px; padding-left: 11px; font-size: 0.75rem; line-height: 1.35; color: var(--muted); }
+.toc-legend span { display: flex; align-items: center; gap: 8px; }
+.toc-legend .mark { width: 12px; height: 12px; }
+.toc-strip { display: none; }
 
-.intro { padding-bottom: 32px; }
-.intro h1 { font-size: 32px; letter-spacing: -0.01em; }
-.intro p { margin-top: 10px; color: var(--muted); max-width: 60ch; }
+.intro { margin-bottom: 0.5rem; }
+.intro h1 { font: 400 2.875rem/1 var(--stamp); letter-spacing: 0.02em; text-transform: uppercase; color: var(--ink); }
+.intro-lede { margin-top: 0.75rem; max-width: 62ch; font-size: 1rem; color: var(--muted); }
+.restore-first { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; margin-top: 1rem; }
+.restore-first > p:first-child { font-weight: 600; }
+.promo { margin-top: 1rem; max-width: 62ch; font-size: 0.875rem; color: var(--muted); }
 
-section { padding: 30px 0 34px; border-top: 1px solid var(--line); scroll-margin-top: 72px; }
-section h2 { font-size: 22px; }
-.lede { margin: 6px 0 20px; color: var(--muted); max-width: 64ch; font-size: 14px; }
-.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 18px; }
+/* Each section is a white sheet in a manila folder whose tab, with the section's name, shows above it. */
+.folder { margin-top: 2.5rem; }
+.tab {
+  display: inline-block; margin: 0; padding: 0.55rem 1rem 0.35rem;
+  background: var(--manila); border: 1px solid var(--edge); border-bottom: 0; border-radius: 8px 8px 0 0;
+  font: 400 1.375rem/1 var(--stamp); letter-spacing: 0.035em; color: var(--ink);
+}
+.sheet {
+  background: var(--sheet); border: 1px solid var(--edge); border-radius: 0 8px 8px 8px;
+  padding: 1.25rem 1.5rem 1.5rem; box-shadow: 0 2px 8px rgb(var(--shadow) / 0.08);
+}
+.lede { margin: 0 0 1.25rem; max-width: 72ch; font-size: 0.875rem; color: var(--muted); }
+.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem 1.25rem; }
 .grid .wide { grid-column: 1 / -1; }
-.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; align-items: start; }
 
-.entry { border-left: 3px solid var(--line-strong); padding: 2px 0 2px 18px; margin-bottom: 24px; }
-.entry-actions { display: flex; gap: 18px; margin-top: 10px; }
-.list-empty { color: var(--muted); font-size: 14px; margin-bottom: 14px; }
+/* Schools, jobs, projects and saved answers: one fieldset each, named by its legend, with a rule between. */
+.entry { min-width: 0; margin: 0; padding: 1.125rem 0 1.25rem; border: 0; border-top: 1px solid var(--rule); }
+.entry:first-child { border-top: 0; padding-top: 0.25rem; }
+.entry:focus-visible { outline-offset: 6px; border-radius: 4px; }
+.entry-title { float: left; width: 100%; margin: 0 0 0.75rem; padding: 0; font-weight: 700; font-size: 0.9375rem; color: var(--ink); overflow-wrap: anywhere; }
+.entry > .grid { clear: both; }
+.entry-actions { display: flex; gap: 1.25rem; margin-top: 0.875rem; }
+.list-empty { margin-bottom: 0.875rem; font-size: 0.875rem; color: var(--muted); }
+.undo-note { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; font-size: 0.875rem; color: var(--ink); }
+.undo-note:not(:empty) { margin: 0 0 1rem; padding: 0.5rem 0.75rem; background: var(--ground); border-radius: 6px; }
+.undo-note .link-btn { font-size: 0.875rem; font-weight: 600; }
 
-.file-row { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 18px; }
-.file-name { font-weight: 600; }
-.file-meta { color: var(--muted); font-size: 13px; }
-.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-.inline-error { color: var(--danger); font-size: 13px; margin-top: 8px; }
+.file-row { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 0.4rem; }
+.file-name { font-weight: 600; overflow-wrap: anywhere; }
+.file-meta { color: var(--muted); font-size: 0.8125rem; }
+.file-hint { margin-bottom: 1.25rem; }
+.inline-error { color: var(--danger); font-size: 0.8125rem; font-weight: 600; margin: 0 0 1rem; }
 
-.action { display: grid; grid-template-columns: 220px 1fr; gap: 18px; align-items: start; padding: 14px 0; }
-.action + .action { border-top: 1px dashed var(--line); }
+.action { display: grid; grid-template-columns: 13.75rem 1fr; gap: 1.125rem; align-items: start; padding: 0.875rem 0; }
+.action:first-of-type { padding-top: 0; }
+.action + .action { border-top: 1px solid var(--rule); }
 .action .btn { width: 100%; }
-.action p { color: var(--muted); font-size: 14px; padding-top: 7px; }
-.action .switch { display: flex; align-items: center; gap: 10px; padding-top: 7px; font-weight: 600; cursor: pointer; }
-.action .switch input { width: 18px; height: 18px; accent-color: var(--filled); margin: 0; }
+.action p { padding-top: 0.45rem; font-size: 0.875rem; color: var(--muted); }
+.action .switch { display: flex; align-items: center; gap: 10px; padding-top: 0.45rem; font-weight: 600; cursor: pointer; }
+.action .switch input { width: 18px; height: 18px; margin: 0; flex: none; }
+.note-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+/* A restore that failed: the same danger box as the popup's errors (.error, below). */
+.note-line.error { margin-top: 0; color: var(--danger); font-weight: 600; }
+.note-line .link-btn { font-size: 0.875rem; font-weight: 600; }
 
-details.preview { margin-top: 18px; }
-details.preview summary { cursor: pointer; color: var(--muted); font-size: 14px; }
-details.preview pre {
-  margin: 12px 0 0; padding: 16px; max-height: 420px; overflow: auto;
-  background: var(--surface); border: 1px solid var(--line); border-radius: 6px;
-  font: 12.5px/1.55 var(--mono); white-space: pre-wrap; word-break: break-word;
+/* The last word on the page: where to go next. A manila slip, like the Fill tab it points to. */
+.next { margin-top: 2.5rem; padding: 0.875rem 1.125rem; background: var(--manila); border: 1px solid var(--edge); border-radius: 8px; color: var(--ink); }
+
+/* Narrower windows: a little less room between the list and the page, and each pair of short boxes (state and
+   postal code, start and end) gets a row of its own so dates aren't cut off. */
+@media (max-width: 1000px) {
+  .layout { gap: 2rem; }
+  .grid > .pair { grid-column: 1 / -1; }
 }
-
 @media (max-width: 780px) {
-  .layout { grid-template-columns: 1fr; padding: 24px 18px 96px; }
+  .layout { grid-template-columns: minmax(0, 1fr); padding: 1.5rem 18px 6rem; }
   .toc { display: none; }
-  .grid { grid-template-columns: 1fr; }
-  .action { grid-template-columns: 1fr; gap: 6px; }
-  .topbar { padding: 12px 18px; }
+  .topbar-row { padding: 8px 18px; }
+  /* The sections as a row of index tabs along the bottom of the top bar; the one you're reading is open onto
+     the page below. It scrolls sideways on its own, never the page. */
+  .toc-strip { display: flex; gap: 4px; overflow-x: auto; padding: 2px 18px 0; margin-bottom: -1px; scrollbar-width: none; }
+  .toc-strip::-webkit-scrollbar { display: none; }
+  .toc-strip a {
+    flex: none; display: flex; align-items: center; gap: 7px; padding: 6px 10px 7px;
+    background: var(--tab-soft); border: 1px solid var(--edge); border-bottom: 0; border-radius: 7px 7px 0 0;
+    color: var(--ink); text-decoration: none; font-size: 0.8125rem; line-height: 1.2; white-space: nowrap;
+  }
+  .toc-strip a[aria-current="true"] { background: var(--ground); font-weight: 700; padding-bottom: 8px; }
+  .toc-strip a:focus-visible { outline-offset: -4px; }
+  .toc-strip .mark { width: 12px; height: 12px; display: none; }
+  .toc-strip .mark.ready, .toc-strip .mark.todo { display: inline-block; }
+  .grid { grid-template-columns: minmax(0, 1fr); }
+  .action { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  .sheet { padding: 1.125rem 1.125rem 1.25rem; }
+}
+@media (max-width: 520px) {
+  .status { justify-content: flex-start; }
+}
+@media (max-width: 960px) {
+  .fresh .long { display: none; }
+  .fresh .short { display: inline; }
 }
 
 /* ---------- Popup ---------- */
-body.popup { width: 320px; font-size: 14px; }
-.pop-head { display: flex; align-items: center; gap: 8px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
-.pop-head .brand-name { flex: 1; font-family: var(--serif); font-weight: 600; font-size: 16px; }
+body.popup { width: 320px; font-size: 0.875rem; background: var(--sheet); }
+.pop-head { display: flex; align-items: center; gap: 9px; padding: 9px 14px 9px 16px; background: var(--manila); border-bottom: 1px solid var(--edge); }
+.pop-head .wordmark { flex: 1; font-size: 1.375rem; }
 .pop-body { padding: 16px; }
-.pop-body h1 { font-size: 19px; margin-bottom: 6px; }
-.pop-body > section { border: 0; padding: 0; }
-.who { color: var(--muted); font-size: 13px; margin-bottom: 10px; }
+.pop-body h1 { font-size: 1.125rem; margin-bottom: 6px; }
+.who { margin-bottom: 10px; font-size: 0.8125rem; color: var(--muted); overflow-wrap: anywhere; }
 .who strong { color: var(--ink); font-weight: 600; }
-.btn.big { width: 100%; min-height: 44px; font-size: 15px; justify-content: center; }
+.btn.big { width: 100%; min-height: 2.75rem; font-size: 0.9375rem; }
+.fill-hint { margin-top: 6px; font-size: 0.75rem; color: var(--muted); text-align: center; }
 
-.legend { display: grid; gap: 9px; margin-top: 14px; }
+.legend { display: grid; gap: 8px; margin-top: 14px; }
 .legend-row { display: flex; align-items: center; gap: 10px; }
-.swatch { flex: none; width: 28px; height: 16px; border-radius: 4px; }
-.swatch.solid { border: 2px solid var(--filled); background: var(--filled-soft); }
-.swatch.dashed { border: 2px dashed var(--left-line); }
-.legend.done .legend-row span:last-child { font-weight: 600; }
-.note { margin-top: 12px; font-size: 13px; color: var(--muted); }
-.error { margin-top: 12px; font-size: 13px; color: var(--danger); }
+.swatch { flex: none; width: 28px; height: 16px; border: 2px solid var(--green); border-radius: 4px; background: var(--green-tint); }
+.swatch.dashed { border-style: dashed; border-color: var(--amber); background: none; }
 
-.pop-more { padding: 10px 16px; border-top: 1px solid var(--line); font-size: 12.5px; color: var(--muted); }
-.pop-foot { padding: 10px 16px 12px; border-top: 1px solid var(--line); font-size: 12px; color: var(--muted); }
-.pop-foot .link-btn { font-size: 12px; }
+/* After a fill: the same stamps and to-do lines as the report on the page. */
+.stamps { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.stamp {
+  display: inline-block; padding: 3px 9px 4px; border: 2px solid var(--green); border-radius: 5px; color: var(--green);
+  font: 400 2.25rem/0.95 var(--stamp); letter-spacing: 0.02em; font-variant-numeric: tabular-nums;
+}
+.stamp small { display: block; font: 700 0.625rem/1.5 var(--sans); letter-spacing: 0.1em; text-transform: uppercase; }
+.stamp.left { border-style: dashed; border-color: var(--amber); color: var(--amber); }
+.stamp.tidied { border-color: var(--edge); color: var(--muted); }
+.left-list { margin-top: 10px; }
+.left-list h2 { margin-bottom: 4px; font-size: 0.75rem; font-weight: 700; }
+.left-list ul { margin: 0; padding: 0; list-style: none; }
+.left-list li { display: flex; align-items: center; gap: 8px; padding: 4px 0; border-bottom: 1px solid var(--rule); font-size: 0.8125rem; }
+/* One line each, cut with an ellipsis; the whole label is in the tooltip and on the page's report. */
+.left-list .label { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.left-list .req { flex: none; margin-left: -6px; color: var(--amber); font-weight: 700; }
+.left-list .more { padding-top: 6px; font-size: 0.8125rem; color: var(--muted); }
+.note { margin-top: 12px; font-size: 0.8125rem; color: var(--muted); }
+.note:empty { display: none; }
+.next-note { margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--rule); font-size: 0.8125rem; color: var(--muted); }
+.error { margin-top: 12px; padding: 8px 10px; border: 1px solid var(--danger); border-radius: 6px; background: var(--danger-tint); font-size: 0.8125rem; color: var(--ink); }
+.error:empty { margin: 0; padding: 0; border: 0; }
+.error b { display: block; color: var(--danger); }
+
+.pop-more, .pop-foot { padding: 10px 16px; border-top: 1px solid var(--rule); background: var(--ground); font-size: 0.78rem; color: var(--muted); }
+.pop-foot { padding-top: 0; border-top: 0; }
+.pop-foot:empty { display: none; }
+.pop-foot .link-btn { font-size: 0.78rem; }

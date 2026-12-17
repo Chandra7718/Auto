@@ -7,281 +7,390 @@
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <header class="topbar">
-    <div class="brand"><img src="icons/icon48.png" width="24" height="24" alt="">AutoInternship</div>
-    <p class="save-status saved" id="saveStatus" aria-live="polite">Changes save automatically</p>
+  <header class="topbar" id="topbar">
+    <div class="topbar-row">
+      <div class="brand"><img src="icons/icon48.png" width="26" height="26" alt=""><span class="wordmark">AutoInternship</span></div>
+      <div class="status">
+        <p class="pill save-status" id="saveStatus"><i class="mark ready" aria-hidden="true"></i><span id="saveText" role="status">Changes save automatically</span><button type="button" class="btn small" id="saveRetry" hidden>Try again</button></p>
+        <!-- Whether Claude's copy, the profile.json you downloaded, still matches this page (options.js). -->
+        <div class="pill fresh" id="freshness" tabindex="-1" hidden>
+          <i class="mark" aria-hidden="true"></i>
+          <span id="freshText" role="status"><span class="long"></span><span class="short"></span></span>
+          <button type="button" class="btn small" id="freshDownload">Download backup</button>
+        </div>
+      </div>
+    </div>
+    <!-- Below 780 px: the sections as a row of tabs, copied from the list beside the page by options.js. -->
+    <nav class="toc-strip" id="tocStrip" aria-label="Profile sections"></nav>
   </header>
 
   <div class="layout">
-    <nav class="toc" aria-label="Profile sections">
-      <a href="#you">You</a>
-      <a href="#links">Links</a>
-      <a href="#education">Education</a>
-      <a href="#student">Student and internship</a>
-      <a href="#work">Experience</a>
-      <a href="#projects">Projects</a>
-      <a href="#resume">Resume and skills</a>
-      <a href="#eligibility">Eligibility and preferences</a>
-      <a href="#self-id">Voluntary self-identification</a>
-      <a href="#answers">Saved answers</a>
-      <a href="#claude-rules">Instructions for Claude</a>
-      <a href="#fill-button">Fill button</a>
-      <a href="#backup">Backup</a>
+    <nav class="toc" id="toc" aria-label="Profile sections">
+      <a href="#you" data-section="you"><i class="mark" aria-hidden="true"></i><span>You</span><span class="visually-hidden" data-mark-text></span></a>
+      <a href="#links" data-section="links"><i class="mark" aria-hidden="true"></i><span>Links</span><span class="visually-hidden" data-mark-text></span></a>
+      <a href="#education" data-section="education"><i class="mark" aria-hidden="true"></i><span>Education</span><span class="visually-hidden" data-mark-text></span></a>
+      <a href="#eligibility" data-section="eligibility"><i class="mark" aria-hidden="true"></i><span>Eligibility</span><span class="visually-hidden" data-mark-text></span></a>
+      <a href="#student" data-section="student"><i class="mark" aria-hidden="true"></i><span>Student and internship</span><span class="visually-hidden" data-mark-text></span></a>
+      <a href="#work" data-section="work"><i class="mark" aria-hidden="true"></i><span>Experience</span><span class="visually-hidden" data-mark-text></span></a>
+      <a href="#projects" data-section="projects"><i class="mark" aria-hidden="true"></i><span>Projects</span><span class="visually-hidden" data-mark-text></span></a>
+      <a href="#resume" data-section="resume"><i class="mark" aria-hidden="true"></i><span>Resume and skills</span><span class="visually-hidden" data-mark-text></span></a>
+      <a href="#self-id" data-section="self-id"><i class="mark" aria-hidden="true"></i><span>Self-identification</span><span class="visually-hidden" data-mark-text></span></a>
+      <a href="#answers" data-section="answers"><i class="mark" aria-hidden="true"></i><span>Saved answers</span><span class="visually-hidden" data-mark-text></span></a>
+      <a href="#claude-rules" data-section="claude-rules"><i class="mark" aria-hidden="true"></i><span>Instructions for Claude</span><span class="visually-hidden" data-mark-text></span></a>
+      <a href="#fill-button" data-section="fill-button"><i class="mark" aria-hidden="true"></i><span>Fill button</span><span class="visually-hidden" data-mark-text></span></a>
+      <a href="#backup" data-section="backup"><i class="mark" aria-hidden="true"></i><span>Backup and profile.json</span><span class="visually-hidden" data-mark-text></span></a>
+      <p class="toc-legend" aria-hidden="true">
+        <span><i class="mark ready"></i>Ready for forms</span>
+        <span><i class="mark todo"></i>Something forms ask is empty</span>
+      </p>
     </nav>
 
     <main>
       <div class="intro">
         <h1>Your application profile</h1>
-        <p>Fill this in once. AutoInternship uses it to fill job applications, and Claude reads the same answers from your backup (profile.json). Nothing leaves this browser unless you download the backup.</p>
-        <p>Want Claude to do everything? The free internship-application skill finds internships, tailors your resume to each one and fills the forms, using this profile. It needs a paid Claude plan. <a class="out-link" href="https://github.com/pqthangv/AutoInternshipClaude" target="_blank" rel="noopener">Get it on GitHub ↗</a></p>
+        <p class="intro-lede">Fill this in once. AutoInternship uses it to fill job applications, and Claude reads the same answers from your backup (profile.json). Nothing leaves this browser unless you download the backup.</p>
+        <!-- Shown while the profile is empty, and afterwards for what a restore started here says. -->
+        <div class="restore-first" id="restoreFirst" hidden>
+          <p>Have a profile.json?</p>
+          <button type="button" class="btn" id="importPickIntro">Restore from backup</button>
+          <p class="note-line" id="introNote" role="status"></p>
+        </div>
+        <p class="promo">Want Claude to do everything? The free internship-application skill finds internships, tailors your resume to each one and fills the forms, using this profile. It needs a paid Claude plan. <a class="out-link" href="https://github.com/pqthangv/AutoInternshipClaude" target="_blank" rel="noopener">Get it on GitHub<svg class="out-icon" viewBox="0 0 12 12" aria-hidden="true"><path d="M4.5 2.5h5v5M9.5 2.5 2.5 9.5"/></svg><span class="visually-hidden"> (opens in a new tab)</span></a></p>
       </div>
 
-      <section id="you">
-        <h2>You</h2>
-        <p class="lede">The basics every application asks for.</p>
-        <div class="grid">
-          <label class="field"><span>First name</span><input data-key="firstName" autocomplete="given-name"></label>
-          <label class="field"><span>Last name</span><input data-key="lastName" autocomplete="family-name"></label>
-          <label class="field"><span>Preferred name</span><input data-key="preferredName" placeholder="Leave empty if it’s your first name"></label>
-          <label class="field"><span>Email</span><input type="email" data-key="email" autocomplete="email"></label>
-          <label class="field"><span>Phone</span><input type="tel" data-key="phone" autocomplete="tel"></label>
-          <label class="field"><span>Street address</span><input data-key="street" autocomplete="address-line1"></label>
-          <label class="field"><span>City</span><input data-key="city" autocomplete="address-level2"></label>
-          <div class="pair">
-            <label class="field"><span>State or province</span><input data-key="state" autocomplete="address-level1" placeholder="CA"></label>
-            <label class="field"><span>Postal code</span><input data-key="postalCode" autocomplete="postal-code"></label>
+      <section id="you" class="folder">
+        <h2 class="tab">You</h2>
+        <div class="sheet">
+          <p class="lede">Your name, contact details and address, which every application asks for.</p>
+          <div class="grid">
+            <label class="field"><span>First name</span><input data-key="firstName" autocomplete="given-name"></label>
+            <label class="field"><span>Last name</span><input data-key="lastName" autocomplete="family-name"></label>
+            <label class="field"><span>Preferred name</span><input data-key="preferredName"></label>
+            <div class="field">
+              <label><span>Email</span><input type="email" data-key="email" autocomplete="email" aria-describedby="msg-email"></label>
+              <small class="field-msg" id="msg-email" aria-live="polite"></small>
+            </div>
+            <div class="field">
+              <label><span>Phone</span><input type="tel" data-key="phone" autocomplete="tel" placeholder="e.g. (123) 000-0000" aria-describedby="msg-phone"></label>
+              <small class="field-msg" id="msg-phone" aria-live="polite"></small>
+            </div>
+            <label class="field"><span>Street address</span><input data-key="street" autocomplete="address-line1"></label>
+            <label class="field"><span>City</span><input data-key="city" autocomplete="address-level2"></label>
+            <div class="pair">
+              <label class="field"><span>State or province</span><input data-key="state" autocomplete="address-level1" placeholder="e.g. CA"></label>
+              <label class="field"><span>Postal code</span><input data-key="postalCode" autocomplete="postal-code"></label>
+            </div>
+            <label class="field"><span>Country</span><input data-key="country" autocomplete="country-name" placeholder="e.g. United States"></label>
           </div>
-          <label class="field"><span>Country</span><input data-key="country" autocomplete="country-name" placeholder="United States"></label>
         </div>
       </section>
 
-      <section id="links">
-        <h2>Links</h2>
-        <p class="lede">Full URLs work best, but AutoInternship adds https:// if you leave it off.</p>
-        <div class="grid">
-          <label class="field"><span>LinkedIn</span><input data-key="linkedin" placeholder="linkedin.com/in/your-name"></label>
-          <label class="field"><span>GitHub</span><input data-key="github" placeholder="github.com/your-name"></label>
-          <label class="field"><span>Portfolio</span><input data-key="portfolio"></label>
-          <label class="field"><span>Other website</span><input data-key="website"></label>
-        </div>
-      </section>
-
-      <section id="education">
-        <h2>Education</h2>
-        <p class="lede">Your current school first, most recent first after that.</p>
-        <p class="list-empty" data-empty="education">No schools yet.</p>
-        <div data-list="education"></div>
-        <button type="button" class="btn" data-add="education">Add school</button>
-      </section>
-
-      <section id="student">
-        <h2>Student and internship</h2>
-        <p class="lede">The questions internship applications ask that regular job applications don’t. Your school, major and GPA come from your first entry under Education.</p>
-        <div class="grid">
-          <label class="field"><span>Expected graduation</span><input data-key="expectedGraduation" placeholder="May 2028"></label>
-          <label class="field"><span>Class standing</span><input data-key="classStanding" list="standingList" placeholder="Sophomore"></label>
-          <label class="field"><span>Currently enrolled in a degree program</span>
-            <select data-key="enrolled"><option value="">Not set</option><option value="yes">Yes</option><option value="no">No</option></select></label>
-          <label class="field"><span>Returning to school after the internship</span>
-            <select data-key="returningToSchool"><option value="">Not set</option><option value="yes">Yes</option><option value="no">No</option></select></label>
-          <label class="field"><span>Internship term</span><input data-key="internshipTerm" placeholder="Summer 2027"></label>
-          <div class="pair">
-            <label class="field"><span>Available from</span><input data-key="availableFrom" placeholder="June 1, 2027"></label>
-            <label class="field"><span>Available until</span><input data-key="availableUntil" placeholder="August 20, 2027"></label>
+      <section id="links" class="folder">
+        <h2 class="tab">Links</h2>
+        <div class="sheet">
+          <p class="lede">Full URLs work best, but AutoInternship adds https:// if you leave it off.</p>
+          <div class="grid">
+            <div class="field">
+              <label><span>LinkedIn</span><input data-key="linkedin" placeholder="linkedin.com/in/your-name" aria-describedby="msg-linkedin"></label>
+              <small class="field-msg" id="msg-linkedin" aria-live="polite"></small>
+            </div>
+            <div class="field">
+              <label><span>GitHub</span><input data-key="github" placeholder="github.com/your-name" aria-describedby="msg-github"></label>
+              <small class="field-msg" id="msg-github" aria-live="polite"></small>
+            </div>
+            <div class="field">
+              <label><span>Portfolio</span><input data-key="portfolio" placeholder="e.g. your-name.dev" aria-describedby="msg-portfolio"></label>
+              <small class="field-msg" id="msg-portfolio" aria-live="polite"></small>
+            </div>
+            <div class="field">
+              <label><span>Other website</span><input data-key="website" aria-describedby="msg-website"></label>
+              <small class="field-msg" id="msg-website" aria-live="polite"></small>
+            </div>
           </div>
-          <label class="field wide"><span>Relevant coursework</span><textarea data-key="relevantCoursework" rows="2" placeholder="Data Structures, Algorithms, Databases, Probability and Statistics"></textarea></label>
-          <label class="field wide"><span>Work authorization details</span><input data-key="workAuthDetails" placeholder="Optional, for example: F-1 student, eligible for CPT"></label>
-        </div>
-        <p class="lede" style="margin-top:12px">Claude uses work authorization details only for written answers. Yes-or-no questions use your answers under Eligibility and preferences.</p>
-        <datalist id="standingList"><option value="Freshman"><option value="Sophomore"><option value="Junior"><option value="Senior"><option value="Graduate student"></datalist>
-      </section>
-
-      <section id="work">
-        <h2>Experience</h2>
-        <p class="lede">Internships, research, campus jobs and part-time work, most recent first. Forms that ask for your current employer and title get the first entry. Highlights give Claude real material for open-ended questions.</p>
-        <p class="list-empty" data-empty="work">No experience added yet. Part-time and campus jobs count.</p>
-        <div data-list="work"></div>
-        <button type="button" class="btn" data-add="work">Add experience</button>
-      </section>
-
-      <section id="projects">
-        <h2>Projects</h2>
-        <p class="lede">Class, personal, research and hackathon projects. For internships these often matter as much as jobs. For group projects, describe your own part.</p>
-        <p class="list-empty" data-empty="projects">No projects yet.</p>
-        <div data-list="projects"></div>
-        <button type="button" class="btn" data-add="projects">Add project</button>
-      </section>
-
-
-
-      <section id="resume">
-        <h2>Resume and skills</h2>
-        <p class="lede">AutoInternship attaches this file wherever a form asks for a resume or CV. If you write your resume in Overleaf, use Download PDF there and choose that file.</p>
-        <div class="file-row">
-          <div id="resumeInfo"><span class="file-meta">No resume attached yet.</span></div>
-          <button type="button" class="btn" id="resumePick">Choose file</button>
-          <input class="visually-hidden" type="file" id="resumeFile" tabindex="-1" aria-hidden="true" accept=".pdf,.doc,.docx,.rtf,.txt">
-          <button type="button" class="link-btn danger" id="resumeRemove" hidden>Remove</button>
-        </div>
-        <p class="inline-error" id="resumeError" role="alert" hidden></p>
-        <div class="grid">
-          <label class="field wide"><span>Summary</span><textarea data-key="summary" rows="4" placeholder="Two or three sentences about what you do and what you’re looking for."></textarea></label>
-          <label class="field wide"><span>Skills</span><textarea data-key="skills" rows="3" placeholder="TypeScript, React, Postgres, user research…"></textarea></label>
-          <label class="field"><span>Years of experience</span><input data-key="yearsExperience" inputmode="numeric" placeholder="6"></label>
         </div>
       </section>
 
-      <section id="eligibility">
-        <h2>Eligibility and preferences</h2>
-        <p class="lede">Used for yes-or-no questions. If a question names a different country than yours, AutoInternship leaves it for you. Sponsorship questions about now or the future use the first sponsorship answer, and questions only about the internship use the second. A question that could mean either is filled only when both answers are the same.</p>
-        <div class="grid">
-          <label class="field"><span>Legally authorized to work</span>
-            <select data-key="workAuthorized"><option value="">Not set</option><option value="yes">Yes</option><option value="no">No</option></select></label>
-          <label class="field"><span>In which country</span><input data-key="authCountry" placeholder="United States"></label>
-          <label class="field"><span>Need visa sponsorship, now or later</span>
-            <select data-key="needsSponsorship"><option value="">Not set</option><option value="yes">Yes</option><option value="no">No</option></select></label>
-          <label class="field"><span>Need sponsorship for the internship itself</span>
-            <select data-key="needsSponsorshipForInternship"><option value="">Not set</option><option value="yes">Yes</option><option value="no">No</option></select></label>
-          <label class="field"><span>Current or former government employee or official</span>
-            <select data-key="governmentEmployee"><option value="">Not set</option><option value="yes">Yes</option><option value="no">No</option></select></label>
-          <label class="field"><span>A close relative is a government official or employee</span>
-            <select data-key="governmentRelative"><option value="">Not set</option><option value="yes">Yes</option><option value="no">No</option></select></label>
-          <label class="field"><span>18 or older</span>
-            <select data-key="atLeast18"><option value="">Not set</option><option value="yes">Yes</option><option value="no">No</option></select></label>
-          <label class="field"><span>Willing to relocate</span>
-            <select data-key="willingToRelocate"><option value="">Not set</option><option value="yes">Yes</option><option value="no">No</option></select></label>
-          <label class="field"><span>Salary expectation</span><input data-key="salary" placeholder="$150,000 to $170,000"></label>
-          <label class="field"><span>Earliest start or notice period</span><input data-key="startDate" placeholder="Two weeks’ notice"></label>
-          <label class="field wide"><span>Work preference</span><input data-key="workPreference" placeholder="Remote or hybrid in the Bay Area"></label>
+      <section id="education" class="folder">
+        <h2 class="tab">Education</h2>
+        <div class="sheet">
+          <p class="lede">Put your current school first, then the others, most recent first; forms get your school, major and GPA from the first one.</p>
+          <p class="list-empty" data-empty="education">Add your school here.</p>
+          <div data-list="education"></div>
+          <p class="undo-note" data-undo="education" role="status"></p>
+          <button type="button" class="btn" data-add="education">Add school</button>
         </div>
       </section>
 
-      <section id="self-id">
-        <h2>Voluntary self-identification</h2>
-        <p class="lede">Many U.S. applications end with these optional questions. AutoInternship answers one only with the choice you make here, and only when the form offers a matching option. Leave a question on “Not set” and AutoInternship leaves it for you. Some forms (Workday, for example) ask Hispanic or Latino and race in one list, so set both.</p>
-        <div class="grid">
-          <!-- The choices come from SELF_ID_LABELS in shared.js (options.js adds them). -->
-          <label class="field"><span>Gender</span><select data-key="gender" data-choices="gender"><option value="">Not set</option></select></label>
-          <label class="field"><span>Pronouns</span><select data-key="pronouns" data-choices="pronouns"><option value="">Not set</option></select></label>
-          <label class="field"><span>Hispanic or Latino</span><select data-key="hispanicLatino" data-choices="hispanicLatino"><option value="">Not set</option></select></label>
-          <label class="field"><span>Race</span><select data-key="race" data-choices="race"><option value="">Not set</option></select></label>
-          <label class="field"><span>Veteran status</span><select data-key="veteranStatus" data-choices="veteranStatus"><option value="">Not set</option></select></label>
-          <label class="field"><span>Disability</span><select data-key="disabilityStatus" data-choices="disabilityStatus"><option value="">Not set</option></select></label>
-          <label class="field"><span>Identify as LGBTQ+</span><select data-key="lgbtq" data-choices="lgbtq"><option value="">Not set</option></select></label>
-          <label class="field"><span>Identify as transgender</span><select data-key="transgender" data-choices="transgender"><option value="">Not set</option></select></label>
-          <label class="field"><span>Sexual orientation</span><select data-key="sexualOrientation" data-choices="sexualOrientation"><option value="">Not set</option></select></label>
+      <section id="eligibility" class="folder">
+        <h2 class="tab">Eligibility and preferences</h2>
+        <div class="sheet">
+          <p class="lede">Used for yes-or-no questions.</p>
+          <div class="grid">
+            <label class="field"><span>Legally authorized to work</span>
+              <select data-key="workAuthorized"><option value="">Not set</option><option value="yes">Yes</option><option value="no">No</option></select></label>
+            <label class="field"><span>In which country</span><input data-key="authCountry" placeholder="e.g. United States"></label>
+            <label class="field"><span>Need visa sponsorship, now or later</span>
+              <select data-key="needsSponsorship"><option value="">Not set</option><option value="yes">Yes</option><option value="no">No</option></select></label>
+            <div class="field">
+              <label><span>Need sponsorship for the internship itself</span>
+                <select data-key="needsSponsorshipForInternship" aria-describedby="hint-needsSponsorshipForInternship"><option value="">Not set</option><option value="yes">Yes</option><option value="no">No</option></select></label>
+              <small class="hint" id="hint-needsSponsorshipForInternship">Forms that ask only about this internship, such as CPT</small>
+            </div>
+            <div class="field wide">
+              <label><span>Work authorization details</span><input data-key="workAuthDetails" placeholder="Optional, e.g. F-1 student, eligible for CPT" aria-describedby="hint-workAuthDetails"></label>
+              <small class="hint" id="hint-workAuthDetails">Claude uses this only for written answers; yes-or-no questions use your answers above.</small>
+            </div>
+            <label class="field"><span>Current or former government employee or official</span>
+              <select data-key="governmentEmployee"><option value="">Not set</option><option value="yes">Yes</option><option value="no">No</option></select></label>
+            <label class="field"><span>A close relative is a government official or employee</span>
+              <select data-key="governmentRelative"><option value="">Not set</option><option value="yes">Yes</option><option value="no">No</option></select></label>
+            <label class="field"><span>18 or older</span>
+              <select data-key="atLeast18"><option value="">Not set</option><option value="yes">Yes</option><option value="no">No</option></select></label>
+            <label class="field"><span>Willing to relocate</span>
+              <select data-key="willingToRelocate"><option value="">Not set</option><option value="yes">Yes</option><option value="no">No</option></select></label>
+            <label class="field"><span>Salary expectation</span><input data-key="salary" placeholder="e.g. $25 to $35 an hour"></label>
+            <label class="field"><span>Earliest start or notice period</span><input data-key="startDate" placeholder="e.g. June 1, 2027"></label>
+            <label class="field wide"><span>Work preference</span><input data-key="workPreference" placeholder="e.g. In person or hybrid, anywhere in the U.S."></label>
+          </div>
         </div>
       </section>
 
-      <section id="answers">
-        <h2>Saved answers</h2>
-        <p class="lede">When a question contains your phrase, AutoInternship fills in your answer. These take priority over everything else, and Claude sees them too.</p>
-        <p class="list-empty" data-empty="savedAnswers">No saved answers yet. A good first one: “how did you hear” → “LinkedIn”.</p>
-        <div data-list="savedAnswers"></div>
-        <button type="button" class="btn" data-add="savedAnswers">Add saved answer</button>
-      </section>
-
-      <section id="claude-rules">
-        <h2>Instructions for Claude</h2>
-        <p class="lede">The internship-application skill reads these from your backup (profile.json) when it picks jobs and writes answers for you.</p>
-        <div class="grid">
-          <label class="field wide"><span>How you write</span><textarea data-key="writingStyle" rows="3" placeholder="Plain and direct. Short sentences. No buzzwords. Mention specific results with numbers."></textarea></label>
-          <label class="field wide"><span>Extra rules, one per line</span><textarea data-key="extraRules" rows="3" placeholder="Never say I’m open to relocation for roles outside California."></textarea></label>
-          <label class="field wide"><span>Kinds of roles to apply to (software, data, hardware, product, quant)</span><input data-key="roleTypes" placeholder="software, data"></label>
-          <label class="field wide"><span>Companies to skip, separated by commas</span><input data-key="skipCompanies" placeholder="Northwind Labs, Fabrikam"></label>
-          <label class="field wide"><span>Job sites to skip (ones you can't sign in to), separated by commas</span><input data-key="skipSites" placeholder="example-jobs.com"></label>
+      <section id="student" class="folder">
+        <h2 class="tab">Student and internship</h2>
+        <div class="sheet">
+          <p class="lede">The questions internship applications ask that regular job applications don’t.</p>
+          <div class="grid">
+            <div class="field">
+              <label><span>Expected graduation</span><input data-key="expectedGraduation" placeholder="e.g. May 2028" aria-describedby="gradHint"></label>
+              <small class="hint" id="gradHint">Usually the End of your first school under Education.</small>
+            </div>
+            <label class="field"><span>Class standing</span><input data-key="classStanding" list="standingList" placeholder="e.g. Sophomore"></label>
+            <label class="field"><span>Currently enrolled in a degree program</span>
+              <select data-key="enrolled"><option value="">Not set</option><option value="yes">Yes</option><option value="no">No</option></select></label>
+            <label class="field"><span>Returning to school after the internship</span>
+              <select data-key="returningToSchool"><option value="">Not set</option><option value="yes">Yes</option><option value="no">No</option></select></label>
+            <label class="field"><span>Internship term</span><input data-key="internshipTerm" placeholder="e.g. Summer 2027"></label>
+            <div class="pair">
+              <label class="field"><span>Available from</span><input data-key="availableFrom" placeholder="e.g. June 1, 2027"></label>
+              <label class="field"><span>Available until</span><input data-key="availableUntil" placeholder="e.g. Aug 20, 2027"></label>
+            </div>
+            <label class="field wide"><span>Relevant coursework</span><textarea data-key="relevantCoursework" rows="2" placeholder="e.g. Data Structures, Algorithms, Databases, Probability and Statistics"></textarea></label>
+          </div>
+          <datalist id="standingList"><option value="Freshman"><option value="Sophomore"><option value="Junior"><option value="Senior"><option value="Graduate student"></datalist>
         </div>
       </section>
 
-      <section id="fill-button">
-        <h2>Fill button</h2>
-        <p class="lede">Application pages get a small “Fill with AutoInternship” button on the right edge. You or Claude click it, and a panel lists what was filled and what’s left, so Claude only works on the rest. It never attaches your stored resume, because Claude attaches one tailored to each job (the popup and shortcut still do).</p>
-        <div class="action">
-          <label class="switch"><input type="checkbox" id="fillButton"> Show the Fill button on application pages</label>
-          <p>Only a real click starts a fill, so a web page can’t start one by itself.</p>
+      <section id="work" class="folder">
+        <h2 class="tab">Experience</h2>
+        <div class="sheet">
+          <p class="lede">Internships, research, campus jobs and part-time work, most recent first, since forms that ask for your current employer and title get the first entry.</p>
+          <p class="list-empty" data-empty="work">Nothing here yet. Part-time and campus jobs count.</p>
+          <div data-list="work"></div>
+          <p class="undo-note" data-undo="work" role="status"></p>
+          <button type="button" class="btn" data-add="work">Add experience</button>
         </div>
       </section>
 
-      <section id="backup">
-        <h2>Backup</h2>
-        <p class="lede">The backup downloads as profile.json, the file the internship-application skill reads. Move it into your job-search folder (if your browser named it “profile (1).json”, rename it). Your resume file isn’t included.</p>
-        <div class="action">
-          <button type="button" class="btn" id="exportJson">Download backup</button>
-          <p>Saves everything on this page.</p>
-        </div>
-        <div class="action">
-          <button type="button" class="btn" id="importPick">Restore from backup</button>
-          <input class="visually-hidden" type="file" id="importJson" tabindex="-1" aria-hidden="true" accept=".json,application/json">
-          <p id="importNote">Replaces your current profile with the one in the file.</p>
+      <section id="projects" class="folder">
+        <h2 class="tab">Projects</h2>
+        <div class="sheet">
+          <p class="lede">Class, personal, research and hackathon projects, which for internships often matter as much as jobs.</p>
+          <p class="list-empty" data-empty="projects">Nothing here yet.</p>
+          <div data-list="projects"></div>
+          <p class="undo-note" data-undo="projects" role="status"></p>
+          <button type="button" class="btn" data-add="projects">Add project</button>
         </div>
       </section>
+
+      <section id="resume" class="folder">
+        <h2 class="tab">Resume and skills</h2>
+        <div class="sheet">
+          <p class="lede">The popup and keyboard shortcut attach this file wherever a form asks for a resume; the Fill tab on job sites doesn’t, so Claude can attach one tailored to each job.</p>
+          <div class="file-row">
+            <div id="resumeInfo"><span class="file-meta">No resume attached yet.</span></div>
+            <button type="button" class="btn" id="resumePick" aria-describedby="resumeHint">Choose file</button>
+            <input class="visually-hidden" type="file" id="resumeFile" tabindex="-1" aria-hidden="true" accept=".pdf,.doc,.docx,.rtf,.txt">
+            <button type="button" class="link-btn danger" id="resumeRemove" hidden>Remove</button>
+          </div>
+          <p class="hint file-hint" id="resumeHint">If you write your resume in Overleaf, use Download PDF there and choose that file.</p>
+          <p class="inline-error" id="resumeError" role="alert" hidden></p>
+          <div class="grid">
+            <div class="field wide">
+              <label><span>Summary</span><textarea data-key="summary" rows="4" placeholder="e.g. Computer science sophomore who builds small data tools, looking for a summer software internship." aria-describedby="hint-summary"></textarea></label>
+              <small class="hint" id="hint-summary">Two or three sentences about what you do and what you’re looking for.</small>
+            </div>
+            <label class="field wide"><span>Skills</span><textarea data-key="skills" rows="3" placeholder="e.g. Python, Java, SQL, React, Git"></textarea></label>
+            <label class="field"><span>Years of experience</span><input data-key="yearsExperience" inputmode="numeric" placeholder="e.g. 1"></label>
+          </div>
+        </div>
+      </section>
+
+      <section id="self-id" class="folder">
+        <h2 class="tab">Voluntary self-identification</h2>
+        <div class="sheet">
+          <p class="lede">Many U.S. applications end with these optional questions; AutoInternship answers one only with your choice here, only when the form offers a matching option, and leaves a question on “Not set” for you.</p>
+          <div class="grid">
+            <!-- The choices come from SELF_ID_LABELS in shared.js (options.js adds them). -->
+            <label class="field"><span>Gender</span><select data-key="gender" data-choices="gender"><option value="">Not set</option></select></label>
+            <label class="field"><span>Pronouns</span><select data-key="pronouns" data-choices="pronouns"><option value="">Not set</option></select></label>
+            <label class="field"><span>Hispanic or Latino</span><select data-key="hispanicLatino" data-choices="hispanicLatino"><option value="">Not set</option></select></label>
+            <div class="field">
+              <label><span>Race</span><select data-key="race" data-choices="race" aria-describedby="hint-race"><option value="">Not set</option></select></label>
+              <small class="hint" id="hint-race">Some forms (Workday, for example) ask Hispanic or Latino and race in one list, so set both.</small>
+            </div>
+            <label class="field"><span>Veteran status</span><select data-key="veteranStatus" data-choices="veteranStatus"><option value="">Not set</option></select></label>
+            <label class="field"><span>Disability</span><select data-key="disabilityStatus" data-choices="disabilityStatus"><option value="">Not set</option></select></label>
+            <label class="field"><span>Identify as LGBTQ+</span><select data-key="lgbtq" data-choices="lgbtq"><option value="">Not set</option></select></label>
+            <label class="field"><span>Identify as transgender</span><select data-key="transgender" data-choices="transgender"><option value="">Not set</option></select></label>
+            <label class="field"><span>Sexual orientation</span><select data-key="sexualOrientation" data-choices="sexualOrientation"><option value="">Not set</option></select></label>
+          </div>
+        </div>
+      </section>
+
+      <section id="answers" class="folder">
+        <h2 class="tab">Saved answers</h2>
+        <div class="sheet">
+          <p class="lede">When a question contains your phrase, AutoInternship fills in your answer (on sponsorship questions, your Eligibility answers come first), and Claude sees these too.</p>
+          <p class="list-empty" data-empty="savedAnswers">Nothing saved yet. A good first one: when a question contains “how did you hear”, answer “Career fair”.</p>
+          <div data-list="savedAnswers"></div>
+          <p class="undo-note" data-undo="savedAnswers" role="status"></p>
+          <button type="button" class="btn" data-add="savedAnswers">Add saved answer</button>
+        </div>
+      </section>
+
+      <section id="claude-rules" class="folder">
+        <h2 class="tab">Instructions for Claude</h2>
+        <div class="sheet">
+          <p class="lede">The internship-application skill reads these from your backup (profile.json) when it picks jobs and writes answers for you.</p>
+          <div class="grid">
+            <label class="field wide"><span>How you write</span><textarea data-key="writingStyle" rows="3" placeholder="e.g. Plain and direct. Short sentences. No buzzwords. Mention specific results with numbers."></textarea></label>
+            <label class="field wide"><span>Extra rules, one per line</span><textarea data-key="extraRules" rows="3" placeholder="e.g. Never say I’m open to relocation for roles outside California."></textarea></label>
+            <!-- The same comma-separated list as before ("software, data"); options.js writes it from the boxes. -->
+            <fieldset class="checks wide" aria-describedby="roleHint">
+              <legend>Kinds of roles to apply to</legend>
+              <input type="hidden" data-key="roleTypes">
+              <div class="check-row">
+                <label class="check"><input type="checkbox" data-role="software">Software</label>
+                <label class="check"><input type="checkbox" data-role="data">Data (ML, AI, data science)</label>
+                <label class="check"><input type="checkbox" data-role="hardware">Hardware</label>
+                <label class="check"><input type="checkbox" data-role="product">Product</label>
+                <label class="check"><input type="checkbox" data-role="quant">Quant</label>
+              </div>
+              <small class="hint" id="roleHint">None ticked means any kind.</small>
+            </fieldset>
+            <label class="field wide"><span>Companies to skip, separated by commas</span><input data-key="skipCompanies" placeholder="e.g. Northwind Labs, Fabrikam"></label>
+            <label class="field wide"><span>Job sites to skip (ones you can't sign in to), separated by commas</span><input data-key="skipSites" placeholder="e.g. example-jobs.com"></label>
+          </div>
+        </div>
+      </section>
+
+      <section id="fill-button" class="folder">
+        <h2 class="tab">Fill button</h2>
+        <div class="sheet">
+          <p class="lede">Application pages get a “Fill with AutoInternship” tab on the right edge, which you or Claude press to fill the page and list what was filled and what’s left.</p>
+          <div class="action">
+            <label class="switch"><input type="checkbox" id="fillButton"> Show the Fill button on application pages</label>
+            <p>Only a real click starts a fill, so a web page can’t start one by itself. It never attaches your stored resume, because Claude attaches one tailored to each job (the popup and shortcut still do).</p>
+          </div>
+        </div>
+      </section>
+
+      <section id="backup" class="folder">
+        <h2 class="tab">Backup and Claude’s copy (profile.json)</h2>
+        <div class="sheet">
+          <p class="lede">Claude reads this file; download it again after changes and move it into your job-search folder.</p>
+          <div class="action">
+            <button type="button" class="btn" id="exportJson">Download backup</button>
+            <p>Saves everything on this page except your resume file, as profile.json. If your browser names it “profile (1).json”, rename it.</p>
+          </div>
+          <div class="action">
+            <button type="button" class="btn" id="importPick">Restore from backup</button>
+            <input class="visually-hidden" type="file" id="importJson" tabindex="-1" aria-hidden="true" accept=".json,application/json">
+            <p class="note-line" id="importNote" role="status">Replaces your current profile with the one in the file.</p>
+          </div>
+        </div>
+      </section>
+
+      <p class="next"><strong>Next:</strong> open an internship application and press the Fill tab on the page’s right edge (or Fill this page in the toolbar popup). You or Claude finish what’s left.</p>
     </main>
   </div>
 
+  <!-- One fieldset per entry, named by its legend ("Experience 2: Software Intern, Contoso"), which options.js
+       writes, along with the Move up and Remove buttons' names. -->
   <template id="workTpl">
-    <div class="entry">
+    <fieldset class="entry" tabindex="-1">
+      <legend class="entry-title"></legend>
       <div class="grid">
         <label class="field"><span>Job title</span><input data-field="title"></label>
         <label class="field"><span>Company</span><input data-field="company"></label>
         <label class="field"><span>Location</span><input data-field="location"></label>
         <div class="pair">
-          <label class="field"><span>Start</span><input data-field="start" placeholder="Mar 2021"></label>
-          <label class="field"><span>End</span><input data-field="end" placeholder="Present"></label>
+          <label class="field"><span>Start</span><input data-field="start" placeholder="e.g. Jun 2026"></label>
+          <label class="field"><span>End</span><input data-field="end" placeholder="e.g. Present"></label>
         </div>
-        <label class="field wide"><span>Highlights, one per line</span><textarea data-field="highlights" rows="3" placeholder="Cut checkout load time 40% by rebuilding the cart service"></textarea></label>
+        <div class="field wide">
+          <label><span>Highlights, one per line</span><textarea data-field="highlights" rows="3" placeholder="e.g. Wrote Python scripts that cleaned survey data for a research lab" data-hint="Claude uses these as real material for open-ended questions."></textarea></label>
+        </div>
       </div>
       <div class="entry-actions">
         <button type="button" class="link-btn" data-action="up">Move up</button>
-        <button type="button" class="link-btn danger" data-action="remove">Remove job</button>
+        <button type="button" class="link-btn danger" data-action="remove">Remove</button>
       </div>
-    </div>
+    </fieldset>
   </template>
 
   <template id="projectsTpl">
-    <div class="entry">
+    <fieldset class="entry" tabindex="-1">
+      <legend class="entry-title"></legend>
       <div class="grid">
         <label class="field"><span>Project name</span><input data-field="name"></label>
-        <label class="field"><span>Tools and languages</span><input data-field="tools" placeholder="Python, React, Firebase"></label>
-        <label class="field wide"><span>Link</span><input data-field="link" placeholder="github.com/you/project (optional)"></label>
-        <label class="field wide"><span>Highlights, one per line</span><textarea data-field="highlights" rows="3" placeholder="Built the ordering flow for a campus food app used by 300 students"></textarea></label>
+        <label class="field"><span>Tools and languages</span><input data-field="tools" placeholder="e.g. Python, React, Firebase"></label>
+        <div class="field wide">
+          <label><span>Link</span><input data-field="link" placeholder="Optional, e.g. github.com/you/project" data-check="link"></label>
+        </div>
+        <div class="field wide">
+          <label><span>Highlights, one per line</span><textarea data-field="highlights" rows="3" placeholder="e.g. Built the ordering flow for a campus food app used by 300 students" data-hint="For a group project, describe your own part."></textarea></label>
+        </div>
       </div>
       <div class="entry-actions">
         <button type="button" class="link-btn" data-action="up">Move up</button>
-        <button type="button" class="link-btn danger" data-action="remove">Remove project</button>
+        <button type="button" class="link-btn danger" data-action="remove">Remove</button>
       </div>
-    </div>
+    </fieldset>
   </template>
 
   <template id="educationTpl">
-    <div class="entry">
+    <fieldset class="entry" tabindex="-1">
+      <legend class="entry-title"></legend>
       <div class="grid">
         <label class="field"><span>School</span><input data-field="school"></label>
-        <label class="field"><span>Degree</span><input data-field="degree" placeholder="Bachelor of Science"></label>
-        <label class="field"><span>Major or field of study</span><input data-field="field" placeholder="Computer Science"></label>
+        <label class="field"><span>Degree</span><input data-field="degree" placeholder="e.g. Bachelor of Science"></label>
+        <label class="field"><span>Major or field of study</span><input data-field="field" placeholder="e.g. Computer Science"></label>
         <label class="field"><span>Minor</span><input data-field="minor" placeholder="Optional"></label>
         <div class="pair">
-          <label class="field"><span>Start</span><input data-field="start" placeholder="Sep 2024"></label>
-          <label class="field"><span>End</span><input data-field="end" placeholder="May 2028"></label>
+          <label class="field"><span>Start</span><input data-field="start" placeholder="e.g. Sep 2024"></label>
+          <label class="field"><span>End</span><input data-field="end" placeholder="e.g. May 2028"></label>
         </div>
-        <label class="field"><span>GPA</span><input data-field="gpa" placeholder="Optional"></label>
+        <label class="field"><span>GPA</span><input data-field="gpa" placeholder="Optional, e.g. 3.6"></label>
       </div>
       <div class="entry-actions">
         <button type="button" class="link-btn" data-action="up">Move up</button>
-        <button type="button" class="link-btn danger" data-action="remove">Remove school</button>
+        <button type="button" class="link-btn danger" data-action="remove">Remove</button>
       </div>
-    </div>
+    </fieldset>
   </template>
 
   <template id="savedAnswersTpl">
-    <div class="entry">
+    <fieldset class="entry" tabindex="-1">
+      <legend class="entry-title"></legend>
       <div class="grid">
-        <label class="field"><span>When a question contains</span><input data-field="match" placeholder="how did you hear"></label>
-        <label class="field"><span>Answer with</span><input data-field="answer" placeholder="LinkedIn"></label>
+        <label class="field"><span>When a question contains</span><input data-field="match" placeholder="e.g. how did you hear"></label>
+        <label class="field"><span>Answer with</span><input data-field="answer" placeholder="e.g. Career fair"></label>
       </div>
       <div class="entry-actions">
-        <button type="button" class="link-btn danger" data-action="remove">Remove answer</button>
+        <button type="button" class="link-btn danger" data-action="remove">Remove</button>
       </div>
-    </div>
+    </fieldset>
   </template>
 
   <script src="shared.js"></script>

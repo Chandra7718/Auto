@@ -1,6 +1,6 @@
 # AutoInternship privacy policy
 
-Last updated: November 9, 2026
+Last updated: December 17, 2026
 
 AutoInternship is a Chrome extension that fills job application forms from a profile you save in it. This policy covers the extension.
 
@@ -9,7 +9,7 @@ AutoInternship is a Chrome extension that fills job application forms from a pro
 - **Your profile**: what you enter on its profile page. That can include your name, email, phone number, address, links (such as LinkedIn or GitHub), education, work history, projects, skills, work authorization and sponsorship answers, whether you're 18 or older, availability, salary expectations, your saved answers to application questions, writing preferences, and the kinds of jobs, companies and job sites you want Claude to apply to or skip.
 - **Voluntary self-identification answers**, only if you choose them: gender, pronouns, Hispanic or Latino, race, veteran status, disability status, LGBTQ+, transgender and sexual orientation. Each one is optional. "Not set" stores nothing.
 - **Your resume file**, if you attach one.
-- **One setting**: whether the Fill button shows on application pages.
+- **Settings**: whether the Fill button shows on application pages, and when you last downloaded your backup and last changed your profile, so the profile page can tell you when your downloaded profile.json is out of date.
 
 ## Where it's kept
 
@@ -34,7 +34,7 @@ This project also has Claude skills that can read `profile.json` from your job-s
 
 ## Permissions
 
-- **Storage**: keeps your profile, resume and setting on your device.
+- **Storage**: keeps your profile, resume and settings on your device.
 - **Access to job application sites** (greenhouse.io, lever.co, ashbyhq.com, myworkdayjobs.com, myworkday.com, myworkdaysite.com, smartrecruiters.com, workable.com, icims.com, jobvite.com, bamboohr.com, applytojob.com (JazzHR), recruiting.paylocity.com, jobs.dayforcehcm.com (Dayforce), taleo.net (Taleo), jobs.dover.com and app.dover.io (Dover), eightfold.ai (Eightfold), ats.rippling.com (Rippling), avature.net (Avature), paycomonline.net (Paycom; the Fill button only on its careers pages), Oracle Recruiting Cloud on oraclecloud.com, and SAP SuccessFactors career sites on successfactors.com, successfactors.eu, sapsf.com, sapsf.eu and ns2cloud.com): shows the Fill button on application pages and fills their forms, including forms inside embedded frames.
 - **activeTab and scripting**: fill the page you're on when you use the popup or the keyboard shortcut.
 
