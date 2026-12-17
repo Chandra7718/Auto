@@ -1,13 +1,18 @@
-"""fetch_posting.py and find_internships.py without the network: reading a posting's job data (JSON-LD) and screening
-made-up postings against the made-up profile (tests/made-up-profile.json: an F-1 student on CPT, first year of a
-bachelor's degree, free from June 10 to September 20, 2027, wanting software and data roles).
+"""fetch_posting.py and find_internships.py without the network: reading a posting's job data (JSON-LD), finding
+the site that holds a posting's form (answers from a table of made-up sites), and screening made-up postings against
+the made-up profile (tests/made-up-profile.json: an F-1 student on CPT, first year of a bachelor's degree, free from
+June 10 to September 20, 2027, wanting software and data roles).
 
     python -m unittest discover -s tests/skill-scripts
 """
+import io
 import json
 import sys
+import tempfile
 import unittest
+import urllib.error
 from pathlib import Path
+from unittest import mock
 
 sys.dont_write_bytecode = True  # no __pycache__ in the skill folder
 ROOT = Path(__file__).resolve().parents[2]
@@ -79,6 +84,145 @@ class ReadsJobData(unittest.TestCase):
         del j['hiringOrganization']
         p = fp.from_json_ld(j, 'https://www.northwind.example.com/jobs/1')
         self.assertTrue(p['company_from_url'])
+
+
+class FakeAnswer:
+    def __init__(self, url, data):
+        self.url, self.data = url, data
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        return False
+
+    def read(self):
+        return self.data
+
+    def geturl(self):
+        return self.url
+
+
+class FakeSites:
+    """Answers fetch_posting's requests from a table instead of the network: (address start, status, body, address
+    after redirects or None). An address the table doesn't have answers 404."""
+
+    def __init__(self, *answers):
+        self.answers = answers
+        self.errors = []  # closed after each test, or Python warns about them
+
+    def error(self, url, code, data):
+        e = urllib.error.HTTPError(url, code, 'error', {}, io.BytesIO(data))
+        self.errors.append(e)
+        return e
+
+    def __call__(self, req, timeout=None):
+        url = req.full_url
+        for start, code, body, final in self.answers:
+            if url.startswith(start):
+                data = (body if isinstance(body, str) else json.dumps(body)).encode('utf-8')
+                if code >= 400:
+                    raise self.error(url, code, data)
+                return FakeAnswer(final or url, data)
+        raise self.error(url, 404, b'<html>Not found</html>')
+
+
+def job_page(extra=''):
+    return f'<html><head><script type="application/ld+json">{json.dumps(job())}</script></head><body>{extra}</body></html>'
+
+
+EIGHTFOLD = 'https://northwind.eightfold.ai'
+EIGHTFOLD_JOB = f'{EIGHTFOLD}/careers/job/1234567'
+DETAILS = f'{EIGHTFOLD}/api/pcsx/position_details?position_id=1234567'
+JOB_DATA = f'{EIGHTFOLD}/api/apply/v2/jobs/1234567'
+NOT_FOUND = {'status': 404, 'error': {'message': 'Position not found', 'body': ''}, 'data': {}}
+OPEN = {'status': 200, 'error': {'message': '', 'body': ''},
+        'data': {'id': 1234567, 'positionUserActions': {'applyAction': {'status': 'allowed'}}}}
+# Northwind's own SuccessFactors-style site, where its Eightfold postings send applicants
+INVITE = 'https://jobs.northwind.example.com/job-invite/7001&jobPipeline=Eightfold&lang=en_US'
+SF_JOB = 'https://jobs.northwind.example.com/job/Springfield-Software-Engineering-Intern/5550001/'
+SF_OPEN = ('<html><head><title>Software Engineering Intern Job Details | Northwind Labs</title></head>'
+           '<body><span class="jobdescription"><p>Build data tools.</p></span></body></html>')
+SF_GONE = ('<html><head><title>Software Engineering Intern Job Details | Northwind Labs</title></head>'
+           '<body><p>This position is no longer accepting applications.</p></body></html>')
+COMPANY_JOB = 'https://careers.northwind.example.com/us/en/job/4321/Software-Engineering-Intern'
+ORACLE = 'https://northwind.fa.us2.oraclecloud.com'
+ORACLE_JOB = f'{ORACLE}/hcmUI/CandidateExperience/en/sites/CX_1/job/4321'
+APPLY_AT_ORACLE = ('<script>var phApp = {"job": {"jobId": "4321", "applyUrl": '
+                   f'"{ORACLE}/hcmUI/CandidateExperience/en/sites/CX_1/jobs/preview/4321/easy-apply/email"}}}};</script>')
+ORACLE_DATA = f'{ORACLE}/hcmRestApi/resources/latest/recruitingCEJobRequisitionDetails'
+ORACLE_SITE = (f'{ORACLE}/hcmUI/CandidateExperience/en/sites/CX_1/', 200, '<title>Northwind Labs Careers</title>', None)
+
+
+class FindsWhereTheFormIs(unittest.TestCase):
+    def setUp(self):
+        fp._oracle_sites.clear()
+        p = mock.patch.object(fp, 'GAP_SECONDS', 0)  # no wait between requests to one site
+        p.start()
+        self.addCleanup(p.stop)
+
+    def sites(self, *answers):
+        fake = FakeSites(*answers)
+        p = mock.patch('urllib.request.urlopen', fake)
+        p.start()
+        self.addCleanup(p.stop)
+        self.addCleanup(lambda: [e.close() for e in fake.errors])
+
+    def test_reads_the_id_from_eightfold_links(self):
+        for url in (EIGHTFOLD_JOB, f'{EIGHTFOLD}/careers?pid=1234567&domain=northwind.example.com',
+                    f'{EIGHTFOLD}/careers/apply?pid=1234567'):
+            site, ids = fp.parse(url)
+            self.assertEqual(site, 'eightfold', url)
+            self.assertEqual(ids['id'], '1234567', url)
+        self.assertEqual(fp.parse(f'{EIGHTFOLD}/careers?query=intern'), ('eightfold', None))
+
+    def test_a_closed_eightfold_posting_is_closed(self):
+        self.sites((DETAILS, 404, NOT_FOUND, None))
+        with self.assertRaises(fp.Closed):
+            fp.eightfold(fp.parse(EIGHTFOLD_JOB)[1])
+
+    def test_an_eightfold_lookup_that_fails_some_other_way_falls_back_to_the_page(self):
+        # A bad lookup answers an HTML 404 page, not Eightfold's JSON answer: that says nothing about the posting.
+        self.sites((DETAILS, 404, '<html><h1>Position not found</h1></html>', None), (EIGHTFOLD_JOB, 200, job_page(), None),
+                   (JOB_DATA, 200, {'id': 1234567, 'apply_redirect_url': None}, None))
+        p = fp.eightfold(fp.parse(EIGHTFOLD_JOB)[1])
+        self.assertEqual(p['company'], 'Northwind Labs')
+        self.assertNotIn('apply_url', p)
+
+    def test_an_eightfold_posting_that_takes_applications_elsewhere_gets_that_address(self):
+        # The redirect's query starts with "&"; with "?" in its place the site sends it on to the posting's page.
+        fixed = INVITE.replace('&', '?', 1)
+        self.sites((DETAILS, 200, OPEN, None), (EIGHTFOLD_JOB, 200, job_page(), None),
+                   (JOB_DATA, 200, {'id': 1234567, 'apply_redirect_url': INVITE}, None), (fixed, 200, SF_OPEN, SF_JOB))
+        p = fp.eightfold(fp.parse(EIGHTFOLD_JOB)[1])
+        self.assertEqual(p['role'], 'Software Engineering Intern - Summer 2027')
+        self.assertEqual(p['apply_url'], SF_JOB)
+
+    def test_an_eightfold_posting_whose_other_site_says_it_closed_is_closed(self):
+        self.sites((DETAILS, 200, OPEN, None), (EIGHTFOLD_JOB, 200, job_page(), None),
+                   (JOB_DATA, 200, {'id': 1234567, 'apply_redirect_url': INVITE}, None),
+                   (INVITE.replace('&', '?', 1), 200, SF_GONE, SF_JOB))
+        with self.assertRaises(fp.Closed):
+            fp.eightfold(fp.parse(EIGHTFOLD_JOB)[1])
+
+    def test_a_company_page_that_sends_applicants_to_oracle_gets_its_oracle_address(self):
+        self.sites((COMPANY_JOB, 200, job_page(APPLY_AT_ORACLE), None), ORACLE_SITE,
+                   (ORACLE_DATA, 200, {'items': [{'Title': 'Software Engineering Intern'}]}, None))
+        p = fp.other({'url': COMPANY_JOB})
+        self.assertEqual(p['apply_url'], ORACLE_JOB)
+
+    def test_a_company_page_whose_oracle_posting_is_gone_goes_to_the_browser_at_oracle(self):
+        self.sites((COMPANY_JOB, 200, job_page(APPLY_AT_ORACLE), None), ORACLE_SITE, (ORACLE_DATA, 200, {'items': []}, None))
+        with tempfile.TemporaryDirectory() as out:
+            item, p = fp.fetch_item(1, COMPANY_JOB, out, None, None, set())
+        self.assertIs(item['ok'], False)
+        self.assertNotIn('closed', item)
+        self.assertEqual(item['apply_url'], ORACLE_JOB)
+
+    def test_an_oracle_link_for_another_job_is_not_this_postings_form(self):
+        other_job = APPLY_AT_ORACLE.replace('4321', '9876')
+        self.sites((COMPANY_JOB, 200, job_page(other_job), None))
+        self.assertNotIn('apply_url', fp.other({'url': COMPANY_JOB}))
 
 
 class ScreensPostings(unittest.TestCase):

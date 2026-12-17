@@ -64,7 +64,7 @@ cover letter when tailoring.md's "Cover letter" says (optional fields included),
 Don't open the application form, don't change the tracker, don't start subagents of your own, and don't call the advisor tool.
 Work only from the master resume: never open resumes, resume-src or changes.md in other job folders.
 For a .tex master, never type LaTeX into a shell command, heredoc or script: use the Write and Edit tools (copying files with cp, head or cat is fine).
-- Posting: <fetched file> | <link: open it in a new tab of your own (tabs_create_mcp), read it, close that tab; pass its id on every browser action and leave other tabs alone>
+- Posting: <fetched file> | <link (the pick's apply_url when it has one): open it in a new tab of your own (tabs_create_mcp), read it, close that tab; pass its id on every browser action and leave other tabs alone>
 - Job-search folder: <folder>  Master resume: <path>  Profile: <folder>/profile.json
 - Scratch space: <scratch>/<NN>   Today: <YYYY-MM-DD>
 - Master template check: <add --check-template | already done, leave it out>
@@ -170,7 +170,8 @@ Salary or pay questions: the middle of the posting's pay range, in the unit the 
 posting, the profile's salary, else "Flexible" in a text box, else list it under Questions (filling.md, "How to answer").
 The posting was judged before you: a line in it about sponsorship or class year never stops the form. Stop as
 ineligible only for a closed posting, a start before availableFrom, or a form question requiring a status the user
-doesn't have (U.S. citizen, U.S. person, clearance) (filling.md, "Logging the tracker row").
+doesn't have (U.S. citizen, U.S. person, clearance) (filling.md, "Logging the tracker row"). Before stopping for
+a closed posting, open job-posting.md's Apply at address if it has one you haven't opened.
 Whether the user already has a degree is No while they're still studying for it, even when No ends the
 application; never ask it (filling.md, "Degree questions").
 On Workday, fix the parsed work entries on My Experience before its Save and Continue: every Job Title and

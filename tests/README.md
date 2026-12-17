@@ -44,7 +44,7 @@ Each page says what it tests in a comment at the top, and ends with what the fil
 python -m unittest discover -s tests/skill-scripts
 ```
 
-- `test_fetch_posting_reads_and_screens_postings.py`: reading a posting's job data (company, place, pay, dates) and screening made-up postings against the made-up profile, with no network.
+- `test_fetch_posting_reads_and_screens_postings.py`: reading a posting's job data (company, place, pay, dates), finding the site that holds its form (Eightfold, Oracle behind a company's page), and screening made-up postings against the made-up profile, with no network.
 - `test_tracker_spreadsheet.py`: `tracker.py` on a spreadsheet in a temporary folder, including several calls at once. Needs openpyxl (`pip install openpyxl`).
 - `test_files_kept_in_sync.py`: the scripts both skills carry, the profile's fields in the extension and the skill, the manifest's sites in PRIVACY.md, the skills' names, the changelog's section for the manifest's version, and a release build.
 
