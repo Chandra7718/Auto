@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Self-identification answers</title>
+<link rel="stylesheet" href="test-page.css">
+</head>
+<body>
+<!-- Tests: voluntary self-identification only from the profile's choices. A gender list that starts on "Decline to
+     answer" in its own HTML (as JazzHR's does) still gets the profile's answer; a race list split into subgroups
+     takes the plain option; "not a veteran" wins over "not a protected veteran"; declines pick the decline option;
+     pronouns go into a text box; a "select all that apply" list ticks only what applies; religion and marital status
+     are never answered. -->
+<h1>Contoso: Voluntary self-identification</h1>
+<form>
+  <div class="row"><label for="gender">Gender</label>
+    <select id="gender"><option selected>Decline to answer</option><option>Male</option><option>Female</option><option>Non-binary</option></select></div>
+  <div class="row"><label for="race">Race</label>
+    <select id="race"><option value="">Select...</option><option>Asian: Chinese</option><option>Asian: Korean</option><option>Asian</option>
+      <option>Black or African American</option><option>White</option><option>Two or more races</option><option>Decline to answer</option></select></div>
+  <fieldset><legend>Are you Hispanic or Latino?</legend>
+    <label><input type="radio" name="hispanic" value="Yes"> Yes</label><label><input type="radio" name="hispanic" value="No"> No</label>
+    <label><input type="radio" name="hispanic" value="Decline"> Decline to answer</label></fieldset>
+  <div class="row"><label for="veteran">Veteran status</label>
+    <select id="veteran"><option value="">Select...</option>
+      <option>I identify as one or more of the classifications of protected veteran</option>
+      <option>I am not a protected veteran</option>
+      <option>I am not a veteran</option>
+      <option>I do not wish to self-identify</option></select></div>
+  <fieldset><legend>Do you have a disability?</legend>
+    <label><input type="radio" name="disability" value="Yes"> Yes, I have a disability (or previously had a disability)</label>
+    <label><input type="radio" name="disability" value="No"> No, I do not have a disability and have not had one in the past</label>
+    <label><input type="radio" name="disability" value="Decline"> I do not want to answer</label></fieldset>
+  <div class="row"><label for="pronouns">Pronouns</label><input id="pronouns"></div>
+  <fieldset><legend>Do you identify as LGBTQ+?</legend>
+    <label><input type="radio" name="lgbtq" value="Yes"> Yes</label><label><input type="radio" name="lgbtq" value="No"> No</label>
+    <label><input type="radio" name="lgbtq" value="Decline"> I prefer not to answer</label></fieldset>
+  <div class="row"><label for="orientation">Sexual orientation</label>
+    <select id="orientation"><option value="">Select...</option><option>Straight / heterosexual</option><option>Gay</option><option>Bisexual</option><option>Prefer not to say</option></select></div>
+  <fieldset><legend>Race (select all that apply)</legend>
+    <label><input type="checkbox" id="cb-native"> American Indian or Alaska Native</label>
+    <label><input type="checkbox" id="cb-asian"> Asian</label>
+    <label><input type="checkbox" id="cb-black"> Black or African American</label>
+    <label><input type="checkbox" id="cb-hispanic"> Hispanic or Latino</label>
+    <label><input type="checkbox" id="cb-white"> White</label></fieldset>
+  <div class="row"><label for="religion">Religion</label>
+    <select id="religion"><option value="">Select...</option><option>Christian</option><option>Muslim</option><option>Prefer not to say</option></select></div>
+  <div class="row"><label for="marital">Marital status</label>
+    <select id="marital"><option value="">Select...</option><option>Single</option><option>Married</option></select></div>
+</form>
+
+<script type="application/json" id="expected">
+{
+  "values": {
+    "#gender": "Female",
+    "#race": "Asian",
+    "radio:hispanic": "No",
+    "#veteran": "I am not a veteran",
+    "radio:disability": "No",
+    "#pronouns": "she/her",
+    "radio:lgbtq": "Decline",
+    "#orientation": "Prefer not to say",
+    "checked:#cb-asian": true,
+    "checked:#cb-native": false,
+    "checked:#cb-black": false,
+    "checked:#cb-hispanic": false,
+    "checked:#cb-white": false,
+    "#religion": "Select...",
+    "#marital": "Select..."
+  },
+  "left": ["Religion", "Marital status"]
+}
+</script>
+</body>
+</html>

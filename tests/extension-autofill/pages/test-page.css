@@ -1,0 +1,13 @@
+/* Plain looks for the test pages: the fill only needs fields that are visible and wide enough to use. */
+body { font-family: Arial, sans-serif; margin: 24px; max-width: 760px; }
+.row { margin: 10px 0; }
+label { display: block; margin-bottom: 3px; }
+input:not([type=radio]):not([type=checkbox]), select, textarea { width: 340px; padding: 4px; }
+fieldset { margin: 10px 0; border: 1px solid #ccc; }
+fieldset label, label.inline { display: inline; margin-right: 14px; }
+.combo { width: 340px; min-height: 26px; border: 1px solid #888; padding: 4px; position: relative; cursor: pointer; }
+.combo input { width: 40px; border: 0; outline: 0; }
+.options { list-style: none; margin: 0; padding: 0; width: 340px; border: 1px solid #888; background: #fff; }
+.options li { padding: 4px; cursor: pointer; }
+.pill { padding: 4px 14px; margin-right: 6px; }
+.pill[aria-checked="true"] { background: #1e9e5a; color: #fff; }

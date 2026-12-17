@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Questions written beside their boxes</title>
+<link rel="stylesheet" href="test-page.css">
+</head>
+<body>
+<!-- Tests: questions and choices written as loose text beside their boxes, with no <label>, the way iCIMS writes its
+     self-identification forms ("Race<br><span><select>", a radio button in a <span> with its words after it). Also
+     iCIMS's own field names: the home address boxes ("PersonProfileFields.AddressCity") get the profile's address,
+     but a past employer's boxes with the same "City" label ("PersonProfileFields.rcf3216") never do. -->
+<h1>Northwind Labs: Candidate profile</h1>
+<form>
+  <p>Race<br><span><select id="race-plain" name="icims_f_Race_DD"><option value="">— Make a Selection —</option><option>Asian</option><option>White</option><option>Decline to answer</option></select></span><br>
+  Sex<br><span><select id="sex-plain" name="icims_f_Sex_DD"><option value=""></option><option>Female</option><option>Male</option></select></span></p>
+  <p>Veteran status<br>
+  <span><input type="radio" name="vet" value="ProtectedVeteran"></span> I IDENTIFY AS A PROTECTED VETERAN<br>
+  <span><input type="radio" name="vet" value="NotProtectedVeteran"></span> I AM NOT A PROTECTED VETERAN<br>
+  <span><input type="radio" name="vet" value="Decline"></span> I DO NOT WISH TO ANSWER<br></p>
+
+  <h3>Address</h3>
+  <div class="row"><label for="addr-city">City</label><input id="addr-city" name="PersonProfileFields.AddressCity"></div>
+  <div class="row"><label for="addr-zip">Zip</label><input id="addr-zip" name="PersonProfileFields.AddressZip"></div>
+  <h3>Professional experience</h3>
+  <div class="row"><label for="emp-name">Employer</label><input id="emp-name" name="PersonProfileFields.rcf3201"></div>
+  <div class="row"><label for="emp-city">City</label><input id="emp-city" name="PersonProfileFields.rcf3216"></div>
+  <div class="row"><label for="emp-zip">Zip</label><input id="emp-zip" name="PersonProfileFields.rcf3217"></div>
+</form>
+
+<script type="application/json" id="expected">
+{
+  "values": {
+    "#race-plain": "Asian",
+    "#sex-plain": "Female",
+    "radio:vet": "NotProtectedVeteran",
+    "#addr-city": "Springfield",
+    "#addr-zip": "62701",
+    "#emp-name": "Contoso",
+    "#emp-city": "",
+    "#emp-zip": ""
+  }
+}
+</script>
+</body>
+</html>

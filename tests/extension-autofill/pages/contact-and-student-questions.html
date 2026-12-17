@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Contact and student questions</title>
+<link rel="stylesheet" href="test-page.css">
+</head>
+<body>
+<!-- Tests: name, contact, address and links; school questions (the closest graduation year offered, flagged in a
+     Check line); work authorization and the two sponsorship answers; 18 or older, relocation, pay, start date;
+     saved answers (how did you hear, relatives); a degree the student doesn't hold yet. Also what must stay as it
+     is: a box already filled, consent, password, ID number, religion, date of birth, an essay question. -->
+<h1>Northwind Labs: Software Engineering Intern</h1>
+<form>
+  <div class="row"><label for="first">First name *</label><input id="first" name="first_name" required></div>
+  <div class="row"><label for="last">Last name *</label><input id="last" name="last_name" required></div>
+  <div class="row"><label for="preferred">Preferred name</label><input id="preferred" name="preferred_name" value="Lexi"></div>
+  <div class="row"><label for="email">Email address *</label><input id="email" type="email" required></div>
+  <div class="row"><label for="phone">Phone number *</label><input id="phone" type="tel" required></div>
+
+  <div class="row"><label for="street">Street address</label><input id="street"></div>
+  <div class="row"><label for="city">City</label><input id="city"></div>
+  <div class="row"><label for="state">State</label>
+    <select id="state"><option value="">Select...</option><option value="CA">California</option><option value="IL">Illinois</option><option value="NY">New York</option></select></div>
+  <div class="row"><label for="zip">ZIP code</label><input id="zip"></div>
+  <!-- "American Samoa" first, where a loose match on "America" once picked it. -->
+  <div class="row"><label for="country">Country</label>
+    <select id="country"><option value="">Select...</option><option>American Samoa</option><option>Canada</option><option>United States</option></select></div>
+
+  <div class="row"><label for="linkedin">LinkedIn profile</label><input id="linkedin"></div>
+  <div class="row"><label for="github">GitHub URL</label><input id="github"></div>
+  <div class="row"><label for="website">Personal website</label><input id="website"></div>
+
+  <div class="row"><label for="school">School</label><input id="school"></div>
+  <div class="row"><label for="degree">Degree</label>
+    <select id="degree"><option value="">Select...</option><option>Associate's Degree</option><option>Bachelor's Degree</option><option>Master's Degree</option><option>Doctorate</option></select></div>
+  <div class="row"><label for="major">Major</label><input id="major"></div>
+  <div class="row"><label for="gpa">GPA</label><input id="gpa"></div>
+  <!-- The profile says Jun 2030; the list stops at 2029, so the latest year offered is chosen and flagged. -->
+  <div class="row"><label for="gradyear">Expected graduation year</label>
+    <select id="gradyear"><option value="">Select...</option><option>2026</option><option>2027</option><option>2028</option><option>2029</option></select></div>
+  <div class="row"><label for="standing">Class standing</label>
+    <select id="standing"><option value="">Select...</option><option>Freshman</option><option>Sophomore</option><option>Junior</option><option>Senior</option></select></div>
+  <fieldset><legend>Are you currently enrolled in a degree program?</legend>
+    <label><input type="radio" name="enrolled" value="Yes"> Yes</label><label><input type="radio" name="enrolled" value="No"> No</label></fieldset>
+  <fieldset><legend>Do you have a bachelor's degree in Computer Science or a related field?</legend>
+    <label><input type="radio" name="degree-held" value="Yes"> Yes</label><label><input type="radio" name="degree-held" value="No"> No</label></fieldset>
+
+  <div class="row"><label for="authorized">Are you legally authorized to work in the United States?</label>
+    <select id="authorized"><option value="">Select...</option><option>Yes</option><option>No</option></select></div>
+  <!-- needsSponsorship (now or later) and needsSponsorshipForInternship (this internship only) differ. -->
+  <fieldset><legend>Will you now or in the future require sponsorship for employment visa status (e.g., H-1B)?</legend>
+    <label><input type="radio" name="sponsor-future" value="Yes"> Yes</label><label><input type="radio" name="sponsor-future" value="No"> No</label></fieldset>
+  <fieldset><legend>Will you require visa sponsorship for this internship?</legend>
+    <label><input type="radio" name="sponsor-internship" value="Yes"> Yes</label><label><input type="radio" name="sponsor-internship" value="No"> No</label></fieldset>
+  <fieldset><legend>Are you at least 18 years of age?</legend>
+    <label><input type="radio" name="over-18" value="Yes"> Yes</label><label><input type="radio" name="over-18" value="No"> No</label></fieldset>
+  <div class="row"><label for="relocate">Are you willing to relocate for this role?</label>
+    <select id="relocate"><option value="">Select...</option><option>Yes</option><option>No</option></select></div>
+  <fieldset><legend>Are you a current or former government official?</legend>
+    <label><input type="radio" name="government" value="Yes"> Yes</label><label><input type="radio" name="government" value="No"> No</label></fieldset>
+  <div class="row"><label for="rate">Desired hourly rate</label><input id="rate"></div>
+  <div class="row"><label for="start">Earliest start date</label><input id="start"></div>
+
+  <div class="row"><label for="heard">How did you hear about us?</label>
+    <select id="heard"><option value="">Select...</option><option>Indeed</option><option>Job Board</option><option>Company website</option><option>Referral</option><option>Other</option></select></div>
+  <fieldset><legend>Do you have relatives employed by Northwind Labs?</legend>
+    <label><input type="radio" name="relatives" value="Yes"> Yes</label><label><input type="radio" name="relatives" value="No"> No</label></fieldset>
+
+  <div class="row"><label for="why">Why do you want to intern at Northwind Labs?</label><textarea id="why"></textarea></div>
+  <div class="row"><label for="ssn">Social Security Number</label><input id="ssn"></div>
+  <div class="row"><label for="dob">Date of birth</label><input id="dob"></div>
+  <div class="row"><label for="password">Create a password</label><input id="password" type="password"></div>
+  <div class="row"><label for="religion">Religion</label>
+    <select id="religion"><option value=""></option><option>Prefer not to say</option><option>Other</option></select></div>
+  <div class="row"><label class="inline"><input type="checkbox" id="privacy"> I agree to the privacy policy</label></div>
+</form>
+
+<script type="application/json" id="expected">
+{
+  "values": {
+    "#first": "Alex",
+    "#last": "Johnson",
+    "#preferred": "Lexi",
+    "#email": "alex.johnson@example.com",
+    "#phone": "(123) 000-0000",
+    "#street": "100 Main Street",
+    "#city": "Springfield",
+    "#state": "Illinois",
+    "#zip": "62701",
+    "#country": "United States",
+    "#linkedin": "https://www.linkedin.com/in/alex-johnson-example",
+    "#github": "https://github.com/alex-johnson-example",
+    "#website": "",
+    "#school": "Northwind University",
+    "#degree": "Bachelor's Degree",
+    "#major": "Computer Science",
+    "#gpa": "3.9",
+    "#gradyear": "2029",
+    "#standing": "Freshman",
+    "radio:enrolled": "Yes",
+    "radio:degree-held": "No",
+    "#authorized": "Yes",
+    "radio:sponsor-future": "Yes",
+    "radio:sponsor-internship": "No",
+    "radio:over-18": "Yes",
+    "#relocate": "Yes",
+    "radio:government": "No",
+    "#rate": "25 per hour",
+    "#start": "June 10, 2027",
+    "#heard": "Job Board",
+    "radio:relatives": "No",
+    "#why": "",
+    "#ssn": "",
+    "#dob": "",
+    "#password": "",
+    "#religion": "",
+    "checked:#privacy": false
+  },
+  "left": ["Personal website", "Why do you want to intern at Northwind Labs?"],
+  "check": ["Expected graduation year"],
+  "alreadyFilled": { "Preferred name": "Lexi" }
+}
+</script>
+</body>
+</html>

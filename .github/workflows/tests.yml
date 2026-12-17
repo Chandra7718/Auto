@@ -1,0 +1,44 @@
+# Runs the tests in tests/ on every push and pull request: the guard against real
+# personal details in the test files, the skills' scripts and the files that
+# must stay in sync (including a release build), and the extension's autofill on
+# made-up application pages in headless Chrome. tests/README.md says how to run
+# them on your own computer.
+name: Tests
+
+on:
+  # Not the star chart's image branch (it holds only the picture). Tag pushes
+  # don't run this either: only branches are listed.
+  push:
+    branches-ignore: [star-chart-images]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+
+      - name: Install openpyxl (the tracker's spreadsheet library)
+        run: python -m pip install openpyxl
+
+      - name: Test data is made up
+        run: python -m unittest discover -s tests -p "test_*.py" -v
+
+      - name: Skill scripts and files kept in sync
+        run: python -m unittest discover -s tests/skill-scripts -v
+
+      # GitHub's Ubuntu runners come with Google Chrome.
+      - name: Extension autofill
+        run: node tests/extension-autofill/run-autofill-tests.js
