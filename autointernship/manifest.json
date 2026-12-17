@@ -30,7 +30,8 @@
     "https://app.dover.io/*",
     "https://*.eightfold.ai/*",
     "https://ats.rippling.com/*",
-    "https://*.avature.net/*"
+    "https://*.avature.net/*",
+    "https://*.paycomonline.net/*"
   ],
   "background": { "service_worker": "background.js" },
   "content_scripts": [
@@ -67,7 +68,8 @@
         "https://app.dover.io/apply/*",
         "https://*.eightfold.ai/careers*",
         "https://ats.rippling.com/*/jobs/*",
-        "https://*.avature.net/*"
+        "https://*.avature.net/*",
+        "https://*.paycomonline.net/v4/ats/*"
       ],
       "js": ["bridge.js"],
       "all_frames": true,

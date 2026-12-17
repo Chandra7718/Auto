@@ -69,6 +69,9 @@
     const month = String(v).match(MONTH_RE);
     if (/\byear\b/.test(label) && !/\bmonth\b/.test(label)) return year ? year[0] : v;
     if (/\bmonth\b/.test(label) && !/\byear\b/.test(label)) return month ? MONTHS.find((m) => m.toLowerCase().startsWith(month[0].toLowerCase().slice(0, 3))) : null;
+    // A day-only box (Paycom's "Anticipated Graduation Date - Date Day") got the whole "Jun 2030". The profile has
+    // no day, so it's left.
+    if (/\bday\b/.test(label)) return null;
     return v;
   }
 
@@ -113,8 +116,34 @@
     }
     return best;
   }
+  // "Do you have a bachelor's degree in Computer Science or a related field?" asks for a degree already earned: No
+  // while every school in the profile ends after this month (the user's call, 2026-12-16: a student is still
+  // pursuing it, even though No can end the application). One that counts a degree in progress isn't this question.
+  const DEGREE_HELD = /\b((do|did) you (currently )?(have|hold|possess|earn(ed)?|complete(d)?|obtain(ed)?)|have you (already )?(completed|earned|obtained|received)) (an? |your )?((bachelor|master|associate)'?s?( degree)?|(4|four)[- ]year degree|(undergraduate|college|university) degree|degree)\b/;
+  const DEGREE_PENDING = /\b(pursu\w*|working (on|towards?)|enrolled|in progress|expect\w*|anticipat\w*|or will|will (you )?(have|earn|complete|obtain)|by the (start|time))\b/;
+  function stillStudying(p) {
+    const ends = (p.education || []).map((e) => e && e.end).filter(Boolean);
+    if (!ends.length && p.expectedGraduation) ends.push(p.expectedGraduation);
+    const now = new Date();
+    const today = now.getFullYear() * 12 + now.getMonth() + 1;
+    const at = ends.map(whenOf);
+    return at.length > 0 && at.every((w) => w != null && w > today);
+  }
+
   // Greenhouse's education section, the only place its date boxes are a school's dates (see the rules).
   const EDU_SECTION = '[class*="education"]';
+  // For rules matched only by a box's name or id (rule.hint), never by its label.
+  const NEVER = /(?!)/;
+
+  // Paycom's "Institution Type" list offers High School, University, Graduate School and Other. A college or
+  // university is "University", and a master's or doctorate there "Graduate School". Without this rule the
+  // school-name rule took the list and used up the first school, so "Institution Name" after it was left.
+  function schoolType(e) {
+    if (!e || !e.school) return null;
+    if (/\b(high|secondary) school\b/i.test(e.school)) return 'High School';
+    if (/\b(master|mba|ph\.?\s?d|doctor)/i.test(e.degree || '')) return 'Graduate School';
+    return /\b(universit|college|institute)/i.test(e.school) ? 'University' : null;
+  }
 
   // Two sponsorship answers, because many students need none for the internship itself (on CPT, for
   // example) but will need it for a full-time job later:
@@ -196,6 +225,11 @@
   const AUTH_UNRESTRICTED = /\bunrestricted\b|\bwithout (any )?(restrictions?|limitations?)\b|\bno (restrictions?|limitations?)\b|\bindefinite\w*\b|\bpermanent\w*\b|\bcitizens?\b|\bgreen card\b|\b(no|without( a)?|(do not|don't) (need|require)( a)?) visa\b/;
   const AUTH_RESTRICTED = /\brestrict(ed|ions?)\b|\btemporar\w*\b|\bfixed (time|term|period)\b|\blimited (time|period|duration)\b|\btime[- ]limited\b|\bwork permit\b|\bvisas?\b|\bead\b|\b(opt|cpt)\b|\bnot a citizen\b|\bnon-?citizen\b/;
   const AUTH_NEEDS = /\b(require|requires|need|needs|will need)\b[^,.]{0,30}\bsponsor\w*/;
+  // The company's own note about visas in brackets doesn't make a work-authorization question one about sponsorship:
+  // Paycom's "Do you currently possess authorization to work in the United States? (Note: We do not sponsor visas)"
+  // was left, since any "sponsor" kept the work-authorization rule off. "Without sponsorship" still does.
+  const SPONSOR_NOTE = /\([^()]*\b(we|our|company|does not|do not|don't|cannot|can't|unable|will not|won't|not able)\b[^()]*\bsponsor\w*[^()]*\)/g;
+  const SPONSOR_OUTSIDE_NOTE = { test: (t) => /\bsponsor\w*/.test(String(t).replace(SPONSOR_NOTE, ' ')) };
   // 'free' (unrestricted), 'held' (restricted), 'both' (can't tell) or null (says neither, a plain "Yes").
   // "Yes, with restrictions" doesn't match "unrestricted", and "not a citizen" is restricted, not the citizen's Yes.
   function authKind(o) {
@@ -316,7 +350,8 @@
     { re: /^(current |your |home )?location$|\bwhere are you (currently )?(located|based)\b|^city,? state\b|^current (city|location)\b|^location \(city\)$|^based in\b/, max: 60, home: true, value: loc },
     { re: /\bcity\b|\btown\b/, ac: ['address-level2'], max: 40, not: /\b(desired|prefer\w*|relocat\w*|birth)\b/, home: true, value: (p) => p.city },
     // "Address State / Province" on SuccessFactors
-    { re: /^(address )?(state|province|region)$|^(address )?state ?(\/|or) ?province$|^state of residence$/, hint: /\b(state|province|region)$/, ac: ['address-level1'], max: 40, home: true, value: (p) => p.state },
+    // "State / Territory" on Paycom
+    { re: /^(address )?(state|province|region)$|^(address )?state ?(\/|or) ?(province|territory)$|^state of residence$/, hint: /\b(state|province|region)$/, ac: ['address-level1'], max: 40, home: true, value: (p) => p.state },
     { re: /\bzip\b|\bpostal\b|\bpost ?code\b/, ac: ['postal-code'], max: 40, home: true, value: (p) => p.postalCode },
     // Not where you were born or your nationality: Rippling's "What is the Country of your birth?" got the home country.
     { re: /\bcountry\b/, ac: ['country', 'country-name'], max: 40, not: /\b(code|phone|dial|citizen\w*|authori\w*|visa|which countr\w*|other countr\w*|birth|born|nationality)\b/, home: true, value: (p) => p.country },
@@ -331,7 +366,8 @@
     { key: 'work.company', re: /^(company|employer|organi[sz]ation)( name)?$/, hint: /\b(company|employer)( name)?$/, max: 40, idx: 'work', field: 'company' },
     { key: 'work.title', re: /^(job |position )?title$|^position( title)?$|^role$/, hint: /\b(job|position) title$/, max: 40, idx: 'work', field: 'title' },
 
-    { key: 'edu.school', re: /\b(school|university|college|institution)( name)?\b/, max: 50, not: /\b(high school|secondary|year|date|degree|major|gpa|did you|have you|do you|are you|will you|return\w*|enrolled)\b/, idx: 'education', field: 'school' },
+    { key: 'edu.type', re: /\b(institution|school) type\b|\btype of (institution|school)\b/, max: 40, kinds: ['select'], idx: 'education', part: schoolType },
+    { key: 'edu.school', re: /\b(school|university|college|institution)( name)?\b/, max: 50, not: /\b(high school|secondary|year|date|degree|major|gpa|did you|have you|do you|are you|will you|return\w*|enrolled|(institution|school) type)\b/, idx: 'education', field: 'school' },
     { key: 'edu.degree', re: /\bdegree\b|\bqualification\b/, max: 40, not: /\b(field|subject|major|discipline|area|do you|have you|minimum|require\w*|year|date)\b/, idx: 'education', field: 'degree', degree: true },
     { key: 'edu.minor', re: /\bminor\b/, max: 40, not: /\b(under|age|18|are you|parent|guardian)\b/, idx: 'education', field: 'minor' },
     { key: 'edu.field', re: /\bmajor\b|\bfield of study\b|\bdiscipline\b|\barea of study\b|\bconcentration\b|\bcourse of study\b|^subject$/, max: 50, idx: 'education', field: 'field' },
@@ -343,6 +379,15 @@
     { key: 'edu.startYear', re: /^start (date )?year$/, max: 40, within: EDU_SECTION, idx: 'education', field: 'start', part: datePart },
     { key: 'edu.endMonth', re: /^end (date )?month$/, max: 40, within: EDU_SECTION, idx: 'education', field: 'end', part: datePart },
     { key: 'edu.endYear', re: /^end (date )?year$/, max: 40, within: EDU_SECTION, idx: 'education', field: 'end', part: datePart },
+    // Paycom asks each school's and job's dates in three boxes, "MM", "DD" and "YYYY", named by entry
+    // ("education-start-date-field-1-month"). The profile has the month and year; the day box is left. A school's
+    // end date is its "Anticipated Graduation Date", which the graduation rule below fills.
+    { key: 'edu.pcStartMonth', re: NEVER, hint: /^education start date field \d+ month$/, idx: 'education', field: 'start', part: datePart },
+    { key: 'edu.pcStartYear', re: NEVER, hint: /^education start date field \d+ year$/, idx: 'education', field: 'start', part: datePart },
+    { key: 'work.pcStartMonth', re: NEVER, hint: /^employment start date field \d+ month$/, idx: 'work', field: 'start', part: datePart },
+    { key: 'work.pcStartYear', re: NEVER, hint: /^employment start date field \d+ year$/, idx: 'work', field: 'start', part: datePart },
+    { key: 'work.pcEndMonth', re: NEVER, hint: /^employment end date field \d+ month$/, idx: 'work', field: 'end', part: datePart },
+    { key: 'work.pcEndYear', re: NEVER, hint: /^employment end date field \d+ year$/, idx: 'work', field: 'end', part: datePart },
     // A note in brackets doesn't count toward the length: JazzHR asks "What is your expected year of graduation? (If
     // you have already graduated, please provide your year of graduation)".
     { re: /\bgraduation (date|year|month|term|semester)\b|\byear of graduation\b|\bgrad(uation)? (year|date)\b|\bexpected (grad|graduation)\b|\bwhen (do|will) you graduate\b|\bgraduating (year|class)\b|\bclass of\b/, max: 70, clean: (l) => noExamples(l).replace(/\([^)]*\)/g, ' ').replace(/\s+/g, ' ').trim(), kinds: ['text', 'select', 'radio'], nearestDate: true, value: (p, label) => gradValue(p.expectedGraduation || edu0(p).end, label) },
@@ -350,7 +395,8 @@
     // Student and internship questions
     // "What year are you currently in school?" (28 Workday reports to 2026-12-09) too.
     { re: /\b(class|academic|student) (standing|level|year)\b|\b(current )?year (in|of) (school|study|college|university|program)\b|\bclassification\b|\bcurrent (school |academic )?year\b|\bschool year\b|\bwhat year are you (currently )?(in|at)\b/, max: 80, kinds: YESNO_KINDS, value: (p) => p.classStanding },
-    { re: /\b(are you|currently) (currently )?(enrolled|a (full[- ]time |part[- ]time )?student)\b|\benrolled (in|at)\b/, max: 250, yesno: true, kinds: YESNO_KINDS, value: (p) => yn(p.enrolled) },
+    { re: /\b(are you|currently) (currently )?(enrolled|a (current )?(full[- ]time |part[- ]time )?(college |university )?student)\b|\benrolled (in|at)\b/, max: 250, yesno: true, kinds: YESNO_KINDS, value: (p) => yn(p.enrolled) },
+    { re: DEGREE_HELD, max: 250, not: DEGREE_PENDING, yesno: true, kinds: YESNO_KINDS, value: (p) => (stillStudying(p) ? 'no' : null) },
     { re: /\breturn(ing)? to (school|your studies|university|college|campus)\b|\bcontinu(e|ing) (your |with your )?(education|studies|degree)\b/, max: 250, yesno: true, kinds: YESNO_KINDS, value: (p) => yn(p.returningToSchool) },
     { re: /\b(relevant )?course ?work\b|\brelevant (courses|classes)\b|\bcourses (you'?ve|you have) (taken|completed)\b/, max: 120, kinds: ['text', 'textarea'], value: (p) => p.relevantCoursework },
     { re: /\bwhich (term|season|semester|session|cohort)\b|\b(internship|co-?op) (term|season|session|period|cohort)\b|\bterm of interest\b|\b(term|season|semester) (are you |you are )?(applying|interested|available)\b|^term$/, max: 120, kinds: YESNO_KINDS, value: (p) => p.internshipTerm },
@@ -358,7 +404,7 @@
 
     { re: /\byears of (\w+ )?experience\b|\bhow many years\b/, max: 70, not: /\b(with|using|in)\b/, value: (p) => p.yearsExperience },
     { re: /\bsponsor\w*/, max: 250, yesno: true, countryCheck: true, kinds: YESNO_KINDS, clean: sponsorText, only: isSponsorQuestion, value: sponsorQuestion },
-    { re: /\b(authori[sz]ed|eligible|permitted|entitled|legally able|allowed) to work\b|\bwork authori[sz]ation\b|\bright to work\b/, max: 250, not: /\bsponsor\w*/, yesno: true, countryCheck: true, auth: true, kinds: YESNO_KINDS, value: (p, label) => (NAMES_PERMIT.test(noExamples(label)) ? null : yn(p.workAuthorized)) },
+    { re: /\b(authori[sz]ed|eligible|permitted|entitled|legally able|allowed) to work\b|\b(work authori[sz]ation|authori[sz]ation to work)\b|\bright to work\b/, max: 250, not: SPONSOR_OUTSIDE_NOTE, yesno: true, countryCheck: true, auth: true, kinds: YESNO_KINDS, value: (p, label) => (NAMES_PERMIT.test(noExamples(label).replace(SPONSOR_NOTE, ' ')) ? null : yn(p.workAuthorized)) },
     { re: AGE_18, max: 300, yesno: true, kinds: YESNO_KINDS, only: ageQuestion, value: (p) => yn(p.atLeast18) },
     { re: AGE_16, max: 300, yesno: true, kinds: YESNO_KINDS, only: ageQuestion16, value: (p) => (yn(p.atLeast18) === 'yes' ? 'yes' : null) },
     { re: GOVERNMENT, max: 300, not: GOVERNMENT_NOT, yesno: true, kinds: YESNO_KINDS, value: governmentAnswer },
@@ -815,7 +861,8 @@
       let v;
       if (rule.idx) {
         const i = (counters[rule.key] = (counters[rule.key] ?? -1) + 1);
-        v = p[rule.idx] && p[rule.idx][i] && p[rule.idx][i][rule.field];
+        const entry = p[rule.idx] && p[rule.idx][i];
+        v = entry && (rule.field ? entry[rule.field] : entry); // no field: the whole entry, for rule.part (schoolType)
         if (rule.part) v = rule.part(v, label);
       } else {
         v = rule.value(p, label);
@@ -1054,6 +1101,28 @@
     return mask.replace('YYYY', y).replace('YY', y.slice(2)).replace('MM', m).replace('DD', d || '');
   }
 
+  // One box per part of a date ("MM", "DD" and "YYYY" side by side on Paycom) gets that part in digits: a month
+  // name becomes its number, so "June" never lands in a two-digit box. A part that can't be read leaves the box
+  // (false). null: not such a box.
+  const PART_MASK = /^(MM|DD|YYYY|YY)$/;
+  function partValue(v, placeholder) {
+    const mask = String(placeholder || '').trim().toUpperCase();
+    if (!PART_MASK.test(mask)) return null;
+    const s = String(v || '').trim();
+    if (mask === 'YYYY' || mask === 'YY') {
+      const y = s.match(/\b(19|20)\d{2}\b/);
+      return y ? (mask === 'YY' ? y[0].slice(2) : y[0]) : false;
+    }
+    let n = 0;
+    if (mask === 'MM') {
+      const name = s.match(MONTH_RE);
+      n = name ? MONTHS.findIndex((m) => m.toLowerCase().startsWith(name[0].toLowerCase().slice(0, 3))) + 1 : /^\d{1,2}$/.test(s) ? Number(s) : 0;
+      return n >= 1 && n <= 12 ? String(n).padStart(2, '0') : false;
+    }
+    n = /^\d{1,2}$/.test(s) ? Number(s) : 0;
+    return n >= 1 && n <= 31 ? String(n).padStart(2, '0') : false;
+  }
+
   // "June 1, 2027" → 2027-06-01 for date inputs; "May 2028" → 2028-05 for month inputs.
   // A date input only gets a value that includes a day, so the day is never guessed.
   function toISODate(v, type) {
@@ -1121,7 +1190,12 @@
     const t = (el.type || '').toLowerCase();
     if (t === 'number' && !/^-?\d+(\.\d+)?$/.test(v)) return false;
     if (t === 'date' || t === 'month') { v = toISODate(v, t); if (!v) return false; }
-    else if (!t || t === 'text') { const d = maskedDate(v, el.placeholder); if (d) { v = d; res.typed = d; } } // res.typed: for retypeQuietly()
+    else if (!t || t === 'text') {
+      const part = partValue(v, el.placeholder);
+      if (part === false) return false;
+      if (part) v = part;
+      else { const d = maskedDate(v, el.placeholder); if (d) { v = d; res.typed = d; } } // res.typed: for retypeQuietly()
+    }
     if ((t === 'url' || (res.rule && res.rule.url)) && !/^https?:\/\//i.test(v)) v = 'https://' + v.replace(/^\/+/, '');
     if (el.maxLength > 0 && v.length > el.maxLength) return false;
     setValue(el, v);
@@ -1231,7 +1305,13 @@
   // entry it belongs to (every entry's boxes have the same labels). n counts the entries on the page in order,
   // like the Role Description numbers below, since the ids' own numbers can skip.
   const ENTRY_ID = /^(workExperience|education)-\d+--/;
+  // Paycom numbers its entries in each box's id ("employment-start-date-field-2-month"); every job and school has
+  // the same "Start Date - Date Month" label, so the report says which one.
+  const PAYCOM_ENTRY = /^(education|employment|reference)-[a-z0-9-]*?-field-(\d+)(-|$)/;
+  const PAYCOM_KIND = { education: 'Education', employment: 'Employment', reference: 'Reference' };
   function entryLabel(el, raw) {
+    const pc = PAYCOM_ENTRY.exec(el.id || '');
+    if (pc) return `${raw} (${PAYCOM_KIND[pc[1]]} ${pc[2]})`;
     const m = ENTRY_ID.exec(el.id || '');
     if (!m) return raw;
     const kind = m[1];
@@ -1293,6 +1373,22 @@
     let i = 0;
     return m[0].replace(/9/g, () => d[i++]);
   }
+  // Likewise a phone box whose placeholder is the format ("xxx xxx xxxx" on Paycom, beside its own +1 country list,
+  // where "+1..." typed into the box would carry the country code twice). null: no such placeholder, or a number
+  // from another country.
+  const PHONE_MASK = /^[\s().-]*(?:[x9][\s().-]*){10}$/i;
+  function maskedPhone(phone, placeholder) {
+    const ph = String(placeholder || '').trim();
+    const d = PHONE_MASK.test(ph) && phoneDigits(phone);
+    if (!d) return null;
+    let i = 0;
+    return ph.replace(/[x9]/gi, () => d[i++]);
+  }
+
+  // A list labeled only with a prompt ("Make a Selection": Paycom's race list, under its Ethnicity list) asks what
+  // its options say: three or more races make it the race question.
+  const PROMPT_LABEL = /^(make a selection|(please )?(select|choose)( one| an option)?|-+ ?(select|choose)( one)? ?-+)$/;
+  const raceList = (el) => [...el.options].filter((o) => ANY_RACE.test(norm(o.text))).length >= 3;
 
   // Taleo puts a hidden "Authentication" box (User Name and Password, for confirming a changed email) on every page
   // of its application, and Chrome's password manager types the saved user name, your email, into a visible box
@@ -1994,7 +2090,21 @@
         break;
       }
     }
-    return around(null);
+    const near = around(null);
+    if (near) return near;
+    // Still nothing: the question sits further up, before the wrappers around the group, with an empty <legend> on
+    // the way (Paycom's screening questions: "<p>1 * . Do you ...?</p><div><div><fieldset><legend></legend><div>
+    // <div role="radiogroup">"). The first text before the group, as long as no other box comes first.
+    node = box;
+    for (let i = 0; node && i < 6; i++, node = node.parentElement) {
+      if (i > 0 && controlCount(node) > radios.length) break;
+      for (let prev = node.previousElementSibling; prev; prev = prev.previousElementSibling) {
+        if (controlCount(prev)) return '';
+        const t = cleanText(prev);
+        if (norm(t)) return norm(t).length >= 3 && t.length < 300 ? t : '';
+      }
+    }
+    return '';
   }
 
   // Ticks a radio button or checkbox so the page's own scripts notice.
@@ -2238,9 +2348,10 @@
         || el.getAttribute('aria-autocomplete') === 'list' || el.getAttribute('aria-haspopup') === 'listbox') && !streetSuggest(el);
       if (!combo && (el.readOnly || !isVisible(el))) continue;
 
-      const raw = rawLabel(el);
-      const label = labelFor(el);
+      let raw = rawLabel(el);
+      let label = labelFor(el);
       const hints = hintsFor(el);
+      if (tag === 'SELECT' && PROMPT_LABEL.test(label) && raceList(el)) { label = 'race'; raw = `${raw} (race)`; }
       // A search box: its label says so, or its name does and it has no label of its own (Rippling names every list's
       // box "select-search-input", and they have labels: Pronouns was skipped).
       const labelled = (el.labels && el.labels.length) || el.hasAttribute('aria-labelledby');
@@ -2268,6 +2379,10 @@
         if (hasValue(el) && tidyPhone(el, raw, p, stats)) continue;
         const want = phoneDigits(p.phone);
         if (want && res && !res.yesno && phoneDigits(res.value) === want) res = { ...res, value: want };
+      }
+      if (kind === 'text' && res && res.rule && res.rule.value === phoneValue) {
+        const masked = maskedPhone(p.phone, el.placeholder);
+        if (masked) res = { ...res, value: masked };
       }
       if (kind === 'text' && WORK_COMPANY.test(el.id || '') && hasValue(el)) {
         const note = companyWithLocation(el);

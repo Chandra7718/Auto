@@ -98,7 +98,8 @@ class Closed(Failed):
 ALLOW = ['boards.greenhouse.io', 'job-boards.greenhouse.io', 'boards-api.greenhouse.io', 'jobs.ashbyhq.com', 'api.ashbyhq.com',
          'api.lever.co', 'api.smartrecruiters.com', 'ats.rippling.com', '*.myworkdayjobs.com', '*.myworkdaysite.com', '*.oraclecloud.com',
          '*.icims.com', 'www.atlassian.com', 'www.amazon.jobs', 'lifeattiktok.com', 'jobs.bytedance.com', 'www.metacareers.com',
-         'apply.workable.com', 'recruiting.paylocity.com', '*.applytojob.com', '*.taleo.net', 'jobs.dover.com']
+         'apply.workable.com', 'recruiting.paylocity.com', '*.applytojob.com', '*.taleo.net', 'jobs.dover.com',
+         'paycomonline.net', 'www.paycomonline.net']
 
 
 # Being a polite client is what keeps these lookups from being blocked: say what we are, never send more than
@@ -744,7 +745,9 @@ def from_json_ld(j, url):
         lo = v.get('minValue') or v.get('value')
         hi = v.get('maxValue')
         try:
-            pay = money(lo, s.get('currency', 'USD')) + ('' if hi in (None, lo) else ' to ' + money(hi, s.get('currency', 'USD')))
+            # A maxValue of 0 means no top of the range (Paycom's job data: "$20 to $0 per hour").
+            no_hi = hi in (None, '', lo) or float(hi) <= 0
+            pay = money(lo, s.get('currency', 'USD')) + ('' if no_hi else ' to ' + money(hi, s.get('currency', 'USD')))
             pay += f" per {str(v['unitText']).lower()}" if v.get('unitText') else ''
         except (TypeError, ValueError):
             pay = ''
