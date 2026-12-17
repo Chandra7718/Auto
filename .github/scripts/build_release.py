@@ -28,7 +28,7 @@ ROOT = Path(__file__).resolve().parents[2]
 EXTENSION = ROOT / 'autointernship'
 # The store package, in the order the store upload has always used.
 EXTENSION_FILES = ['manifest.json', 'background.js', 'runner.js', 'autofill.js', 'bridge.js', 'shared.js',
-                   'popup.html', 'popup.js', 'options.html', 'options.js', 'styles.css', 'icons']
+                   'popup.html', 'popup.js', 'options.html', 'options.js', 'styles.css', 'icons', 'fonts']
 # Tracked in the extension folder but not part of the package: GitHub reads them.
 EXTENSION_DOCS = {'README.md', 'PRIVACY.md'}
 SKILLS = ['internship-application', 'internship-tracker']

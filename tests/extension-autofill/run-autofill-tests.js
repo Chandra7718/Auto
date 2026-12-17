@@ -139,6 +139,17 @@ const CHECK = `(expected, stats) => {
     if (!stats.prefilled.some((f) => f.label.includes(l) && f.value === v)) fails.push('not reported as already filled: ' + l + ' = ' + v);
   }
   for (const l of expected.tidied || []) if (!stats.tidied.some((t) => t.label.includes(l))) fails.push('not reported as tidied: ' + l);
+  // Every page: each Left line can find its field. The report's Left lines take you to the field autofill.js
+  // tagged with the line's place in the list, so the tags run 0 to left - 1, each on a field still marked left
+  // (fields inside open shadow roots count too).
+  const roots = [document];
+  const walk = (r) => { for (const e of r.querySelectorAll('*')) if (e.shadowRoot) { roots.push(e.shadowRoot); walk(e.shadowRoot); } };
+  walk(document);
+  const tagged = roots.flatMap((r) => [...r.querySelectorAll('[data-autointernship-todo]')]);
+  const nums = tagged.map((e) => Number(e.getAttribute('data-autointernship-todo'))).sort((a, b) => a - b).join(',');
+  const want = stats.todo.map((_, i) => i).join(',');
+  if (nums !== want) fails.push('Left lines and tagged fields differ: tags [' + nums + '], expected [' + want + ']');
+  for (const e of tagged) if (e.getAttribute('data-autointernship') !== 'left') fails.push('a tagged field is not marked left: ' + (e.id || e.name || e.tagName));
   return { fails };
 }`;
 

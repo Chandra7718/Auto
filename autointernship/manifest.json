@@ -76,6 +76,40 @@
       "run_at": "document_idle"
     }
   ],
+  "web_accessible_resources": [
+    {
+      "resources": ["fonts/league-gothic.woff2"],
+      "matches": [
+        "https://*.greenhouse.io/*",
+        "https://*.lever.co/*",
+        "https://*.ashbyhq.com/*",
+        "https://*.myworkdayjobs.com/*",
+        "https://*.myworkday.com/*",
+        "https://*.myworkdaysite.com/*",
+        "https://*.smartrecruiters.com/*",
+        "https://*.workable.com/*",
+        "https://*.icims.com/*",
+        "https://*.jobvite.com/*",
+        "https://*.bamboohr.com/*",
+        "https://*.oraclecloud.com/*",
+        "https://*.successfactors.com/*",
+        "https://*.successfactors.eu/*",
+        "https://*.sapsf.com/*",
+        "https://*.sapsf.eu/*",
+        "https://*.ns2cloud.com/*",
+        "https://*.applytojob.com/*",
+        "https://recruiting.paylocity.com/*",
+        "https://jobs.dayforcehcm.com/*",
+        "https://*.taleo.net/*",
+        "https://jobs.dover.com/*",
+        "https://app.dover.io/*",
+        "https://*.eightfold.ai/*",
+        "https://ats.rippling.com/*",
+        "https://*.avature.net/*",
+        "https://*.paycomonline.net/*"
+      ]
+    }
+  ],
   "action": {
     "default_popup": "popup.html",
     "default_title": "AutoInternship",

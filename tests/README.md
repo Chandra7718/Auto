@@ -38,6 +38,8 @@ Each page says what it tests in a comment at the top, and ends with what the fil
 - `left` / `notLeft`: fields the report lists (or must not list) as left for Claude, by part of their label or note.
 - `check`: fields the report flags with a Check line. `alreadyFilled`: boxes reported as already filled, with their value. `tidied`: boxes the fill tidied (Workday).
 
+Every page is also checked, with nothing to write in the block, for the tags the report's Left lines use to find their fields: one per left field, numbered 0 up, each on a field marked left.
+
 ## Skill scripts and files kept in sync
 
 ```

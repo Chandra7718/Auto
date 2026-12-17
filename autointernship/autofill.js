@@ -13,10 +13,14 @@
 (() => {
   if (globalThis.__autointernship) return;
 
-  const GREEN = '#1E9E5A';
-  const AMBER = '#E0A020';
+  // The same two marks as the popup legend and the report: solid green filled, dashed amber left. The amber
+  // is dark enough (5.3:1 on white) to find on a light form; it was lighter and fell under 3:1.
+  const GREEN = '#1E7B4E';
+  const AMBER = '#9A5D08';
   const MARK = 'data-autointernship';
   const PREV = 'data-autointernship-prev';
+  // On a field left empty: its place in the report's "Left" list, so a click on that line can find the field.
+  const TODO = 'data-autointernship-todo';
 
   const FILLABLE_TYPES = new Set(['', 'text', 'email', 'tel', 'url', 'number', 'date', 'month']);
   const DEFAULT_KINDS = ['text', 'select'];
@@ -1492,6 +1496,7 @@
       ]));
     }
     el.setAttribute(MARK, state);
+    if (state !== 'left') el.removeAttribute(TODO);
     el.style.setProperty('outline', state === 'filled' ? `2px solid ${GREEN}` : `2px dashed ${AMBER}`, 'important');
     el.style.setProperty('outline-offset', '2px', 'important');
     if (!listeners.has(el)) {
@@ -1517,6 +1522,7 @@
     if (prev[2]) el.style.setProperty('outline-offset', prev[2], prev[3]); else el.style.removeProperty('outline-offset');
     el.removeAttribute(MARK);
     el.removeAttribute(PREV);
+    el.removeAttribute(TODO);
   }
 
   function visibleAncestor(el, minWidth = 2) {
@@ -1566,6 +1572,7 @@
 
   function noteLeft(box, stats, label, kind, extra = {}) {
     mark(box, 'left');
+    if (box && box.setAttribute) box.setAttribute(TODO, String(stats.todo.length));
     stats.left++;
     const item = { label: tidy(label), kind };
     if (extra.options && extra.options.length) item.options = extra.options.map((o) => tidy(o)).filter(Boolean).slice(0, 40);

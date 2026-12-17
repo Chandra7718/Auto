@@ -4,7 +4,8 @@ One version covers the extension and both Claude skills. Lines starting with "Ex
 
 ## Unreleased
 
-Nothing yet.
+- Extension: the report on job sites is a manila folder with the counts stamped on top, Check lines boxed and a line per empty field that takes you to it; it stays readable on sites with a dark theme.
+- Extension: the Fill tab works from the keyboard (Esc closes the report, "Show report" brings it back), and job sites can no longer restyle it.
 
 ## 1.1.23 - 2026-12-16
 - Extension: works on Paycom application forms, and answers more screening questions (a degree still in progress, work authorization with a note about visas).

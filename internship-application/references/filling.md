@@ -68,9 +68,9 @@ On Workday's review page, read every Role Description in the page text. If one s
 - Don't reread the posting on the application page; it's in job-posting.md.
 - After Save and Continue, wait for the next step's heading (a short `find`) before pressing the Fill button again.
 
-**With the Fill button.** It's a green **Fill with AutoInternship** tab on the right edge of the page (or of the embedded form) on supported sites.
+**With the Fill button.** It's a **Fill with AutoInternship** tab on the right edge of the page (or of the embedded form) on supported sites.
 
-1. Click it. A panel opens, starting "AutoInternship report: filled N, left M."
+1. Click it. A panel opens with the counts filled and left, and the page text gets the report, starting "AutoInternship report: filled N, left M."
 2. Read the report from the page text (from a screenshot of the panel only if the page text lacks it). It lists:
    - **Left for you or Claude**: one line per remaining field, with its kind (or why it was left), `*` if required, and up to 8 choices.
    - **Tidied** (Workday): work descriptions the site copied badly from the resume, with what it removed.
