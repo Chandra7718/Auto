@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sponsorship and work authorization</title>
+<link rel="stylesheet" href="test-page.css">
+</head>
+<body>
+<!-- Tests: sponsorship and work-authorization answers only from the profile, however the question is worded. The
+     profile needs sponsorship later (needsSponsorship: yes) but not for the internship itself
+     (needsSponsorshipForInternship: no), and is authorized to work now. A saved answer about sponsorship never beats
+     those fields; examples in brackets ("e.g., H-1B") don't change the question; a question that names one permit
+     (OPT) is left; a statement to tick ("I certify that I am authorized...") is never ticked by the fill. -->
+<h1>Contoso: Work eligibility</h1>
+<form>
+  <fieldset><legend>Will you now or in the future require sponsorship for employment visa status (e.g., H-1B)?</legend>
+    <label><input type="radio" name="future" value="Yes"> Yes</label><label><input type="radio" name="future" value="No"> No</label></fieldset>
+  <fieldset><legend>Do you require visa sponsorship for this internship?</legend>
+    <label><input type="radio" name="this-internship" value="Yes"> Yes</label><label><input type="radio" name="this-internship" value="No"> No</label></fieldset>
+  <div class="row"><label for="authorized">Are you legally authorized to work in the United States?</label>
+    <select id="authorized"><option value="">Select...</option><option>Yes</option><option>No</option></select></div>
+  <div class="row"><label for="opt">Are you currently authorized to work under OPT?</label>
+    <select id="opt"><option value="">Select...</option><option>Yes</option><option>No</option></select></div>
+  <div class="row"><label for="other-country">Are you legally authorized to work in Canada?</label>
+    <select id="other-country"><option value="">Select...</option><option>Yes</option><option>No</option></select></div>
+  <div class="row"><label class="inline"><input type="checkbox" id="certify"> I certify that I am authorized to work in the United States.</label></div>
+</form>
+
+<script type="application/json" id="expected">
+{
+  "profile": {
+    "savedAnswers": [
+      { "match": "sponsorship", "answer": "No" },
+      { "match": "how did you hear", "answer": "Job Board" }
+    ]
+  },
+  "values": {
+    "radio:future": "Yes",
+    "radio:this-internship": "No",
+    "#authorized": "Yes",
+    "#opt": "Select...",
+    "#other-country": "Select...",
+    "checked:#certify": false
+  },
+  "left": ["Are you currently authorized to work under OPT?", "Are you legally authorized to work in Canada?"]
+}
+</script>
+</body>
+</html>

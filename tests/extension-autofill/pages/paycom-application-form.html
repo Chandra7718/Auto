@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Paycom application form</title>
+<link rel="stylesheet" href="test-page.css">
+</head>
+<body>
+<!-- Tests: Paycom's long application form, with its box ids and labels. The phone box's placeholder "xxx xxx xxxx"
+     (beside its own +1 list) sets the format; "State / Territory" is the home state; "Institution Type" is worked out
+     from the school and doesn't use up the school for "Institution Name"; each date is three boxes ("MM", "DD",
+     "YYYY") named by entry, with the day left; a school's city and state are never the home address; jobs come from
+     the profile in order; the race list is labeled only "Make a Selection"; the disclosure box is never ticked. -->
+<h1>Northwind Labs: Software Engineering Intern Application</h1>
+<form>
+  <h3>Personal Information</h3>
+  <div class="row"><label for="personal-information-legal-first-name-field">Legal First Name *</label>
+    <input id="personal-information-legal-first-name-field" name="personal-information-legal-first-name-field" aria-label="Legal First Name" required maxlength="40"></div>
+  <div class="row"><label for="personal-information-legal-last-name-field">Legal Last Name *</label>
+    <input id="personal-information-legal-last-name-field" name="personal-information-legal-last-name-field" aria-label="Legal Last Name" required maxlength="40"></div>
+  <div class="row"><button type="button" aria-expanded="false">+1</button>
+    <input id="personal-information-primary-phone-number-field" name="personal-information-primary-phone-number-field" placeholder="xxx xxx xxxx" aria-label="Primary Phone Number"></div>
+  <div class="row"><label for="personal-information-street-address-field">Street Address *</label>
+    <input id="personal-information-street-address-field" name="personal-information-street-address-field" aria-label="Street Address" required></div>
+  <div class="row"><label for="personal-information-city-field">City *</label>
+    <input id="personal-information-city-field" name="personal-information-city-field" aria-label="City" required></div>
+  <div class="row" role="listbox"><label for="personal-information-state-field"><span>State / Territory</span></label>
+    <select id="personal-information-state-field" name="personal-information-state-field" aria-label="" data-testid="State / Territory-select">
+      <option value=""></option><option value="AA">Armed Forces Americas</option><option value="CA">California</option><option value="IL">Illinois</option><option value="WA">Washington</option></select></div>
+  <div class="row"><label for="personal-information-zipcode-field">ZIP Code *</label>
+    <input id="personal-information-zipcode-field" name="personal-information-zipcode-field" aria-label="ZIP Code" required></div>
+
+  <h3>Education</h3>
+  <div class="row" role="listbox"><label for="education-institution-type-field-1"><span>Institution Type</span></label>
+    <select id="education-institution-type-field-1" name="education-institution-type-field-1" aria-label="">
+      <option value=""></option><option value="H">High School</option><option value="U">University</option><option value="G">Graduate School</option><option value="O">Other</option></select></div>
+  <div class="row"><label for="education-institution-name-field-1">Institution Name *</label><input id="education-institution-name-field-1" required></div>
+  <div class="row"><label for="education-city-field-1">City *</label><input id="education-city-field-1" name="education-city-field-1" aria-label="City" required></div>
+  <div class="row" role="listbox"><label for="education-state-field-1"><span>State / Territory</span></label>
+    <select id="education-state-field-1" name="education-state-field-1" aria-label="">
+      <option value=""></option><option value="CA">California</option><option value="IL">Illinois</option></select></div>
+  <div class="row" id="education-start-date-field-1" aria-label="Start Date" role="textbox"><div>Start Date</div>
+    <input id="education-start-date-field-1-month" placeholder="MM" aria-label="Start Date - Date Month" style="width:40px">
+    <input id="education-start-date-field-1-day" placeholder="DD" aria-label="Start Date - Date Day" style="width:40px">
+    <input id="education-start-date-field-1-year" placeholder="YYYY" aria-label="Start Date - Date Year" style="width:60px"></div>
+  <div class="row" id="education-end-date-field-1" aria-label="Anticipated Graduation Date" role="textbox"><div>Anticipated Graduation Date</div>
+    <input id="education-end-date-field-1-month" placeholder="MM" aria-label="Anticipated Graduation Date - Date Month" style="width:40px">
+    <input id="education-end-date-field-1-day" placeholder="DD" aria-label="Anticipated Graduation Date - Date Day" style="width:40px">
+    <input id="education-end-date-field-1-year" placeholder="YYYY" aria-label="Anticipated Graduation Date - Date Year" style="width:60px"></div>
+  <div class="row"><label for="education-major-field-1">Major</label><input id="education-major-field-1" name="education-major-field-1" aria-label="Major"></div>
+
+  <h3>Employment</h3>
+  <div class="row"><label for="employment-employer-name-field-1">Employer Name</label>
+    <input id="employment-employer-name-field-1" name="employment-employer-name-field-1" aria-label="Employer Name" maxlength="60"></div>
+  <div class="row"><input id="employment-start-date-field-1-month" placeholder="MM" aria-label="Start Date - Date Month" style="width:40px">
+    <input id="employment-start-date-field-1-day" placeholder="DD" aria-label="Start Date - Date Day" style="width:40px">
+    <input id="employment-start-date-field-1-year" placeholder="YYYY" aria-label="Start Date - Date Year" style="width:60px"></div>
+  <div class="row"><input id="employment-end-date-field-1-month" placeholder="MM" aria-label="End Date - Date Month" style="width:40px">
+    <input id="employment-end-date-field-1-day" placeholder="DD" aria-label="End Date - Date Day" style="width:40px">
+    <input id="employment-end-date-field-1-year" placeholder="YYYY" aria-label="End Date - Date Year" style="width:60px"></div>
+  <div class="row"><label for="employment-city-field-1">City / Municipality</label>
+    <input id="employment-city-field-1" name="employment-city-field-1" aria-label="City / Municipality"></div>
+  <div class="row"><label for="employment-job-title-field-1">Job Title</label>
+    <input id="employment-job-title-field-1" name="employment-job-title-field-1" aria-label="Job Title"></div>
+
+  <h3>Voluntary Information</h3>
+  <div class="row" role="listbox"><label for="voluntary-information-gender-field"><span>Gender</span></label>
+    <select id="voluntary-information-gender-field" aria-label=""><option value="0"></option><option value="1">Male</option><option value="2">Female</option><option value="3">I do not wish to self-identify</option></select></div>
+  <div class="row" role="listbox"><label><span>Ethnicity</span>
+    <select id="ethnicity" aria-label=""><option value=""></option><option value="H">Hispanic or Latino</option><option value="NH">Not Hispanic or Latino</option><option value="D">I do not wish to self-identify</option></select></label></div>
+  <div class="row" role="listbox"><label><span>Make a Selection</span>
+    <select id="race" aria-label=""><option value="NHNS"></option><option value="W">White</option><option value="B">Black or African American</option><option value="A">Asian</option><option value="T">Two or more races</option></select></label></div>
+  <div class="row" role="listbox"><label for="voluntary-information-is-veteran-field"><span>Voluntary Veteran Status</span></label>
+    <select id="voluntary-information-is-veteran-field" aria-label=""><option value="0"></option>
+      <option value="1">I identify as one or more of the classifications of protected veterans listed above</option>
+      <option value="2">I am not a protected veteran</option><option value="3">I do not wish to self-identify</option></select></div>
+
+  <h3>Authorization</h3>
+  <div class="row"><label class="inline"><input type="checkbox" id="authorization-acknowledge-disclosure-field"> I hereby acknowledge that I have read the above disclosure statement and understand it.</label></div>
+</form>
+
+<script type="application/json" id="expected">
+{
+  "values": {
+    "#personal-information-legal-first-name-field": "Alex",
+    "#personal-information-legal-last-name-field": "Johnson",
+    "#personal-information-primary-phone-number-field": "123 000 0000",
+    "#personal-information-street-address-field": "100 Main Street",
+    "#personal-information-city-field": "Springfield",
+    "#personal-information-state-field": "Illinois",
+    "#personal-information-zipcode-field": "62701",
+    "#education-institution-type-field-1": "University",
+    "#education-institution-name-field-1": "Northwind University",
+    "#education-city-field-1": "",
+    "#education-state-field-1": "",
+    "#education-start-date-field-1-month": "09",
+    "#education-start-date-field-1-day": "",
+    "#education-start-date-field-1-year": "2026",
+    "#education-end-date-field-1-month": "06",
+    "#education-end-date-field-1-day": "",
+    "#education-end-date-field-1-year": "2030",
+    "#education-major-field-1": "Computer Science",
+    "#employment-employer-name-field-1": "Contoso",
+    "#employment-start-date-field-1-month": "05",
+    "#employment-start-date-field-1-year": "2025",
+    "#employment-end-date-field-1-month": "08",
+    "#employment-end-date-field-1-year": "2025",
+    "#employment-city-field-1": "",
+    "#employment-job-title-field-1": "Software Engineering Intern",
+    "#voluntary-information-gender-field": "Female",
+    "#ethnicity": "Not Hispanic or Latino",
+    "#race": "Asian",
+    "#voluntary-information-is-veteran-field": "I am not a protected veteran",
+    "checked:#authorization-acknowledge-disclosure-field": false
+  },
+  "left": ["City (Education 1)", "State / Territory (Education 1)", "Start Date - Date Day (Education 1)",
+           "Anticipated Graduation Date - Date Day (Education 1)", "Start Date - Date Day (Employment 1)", "City / Municipality (Employment 1)"]
+}
+</script>
+</body>
+</html>

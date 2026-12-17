@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Workday tidies</title>
+<link rel="stylesheet" href="test-page.css">
+</head>
+<body>
+<!-- Tests: the only boxes the fill ever changes, Workday's after "Autofill with Resume". A two-word first name cut
+     to its first word (the rest put in Middle Name) gets the whole name back; the resume's formatted phone becomes
+     digits; a job description copied from the PDF with a line broken mid-sentence and the next section's heading
+     ("Projects") at its end is tidied. A Company box that also holds the job's place, or one of several words
+     beside an empty Location, is left for Claude with a note. Box ids follow Workday's ("workExperience-1--..."). -->
+<h1>Northwind Labs: My Information and My Experience</h1>
+<form>
+  <div class="row"><label for="legalName--firstName">First Name</label><input id="legalName--firstName" value="Alex"></div>
+  <div class="row"><label for="legalName--middleName">Middle Name</label><input id="legalName--middleName" value="Jordan"></div>
+  <div class="row"><label for="legalName--lastName">Last Name</label><input id="legalName--lastName"></div>
+  <div class="row"><label for="phoneNumber--phoneNumber">Phone Number</label><input id="phoneNumber--phoneNumber" value="+1 (123) 000-0000"></div>
+
+  <h3>Work Experience 1</h3>
+  <div class="row"><label for="workExperience-1--jobTitle">Job Title</label><input id="workExperience-1--jobTitle" value="Software Engineering Intern"></div>
+  <div class="row"><label for="workExperience-1--companyName">Company</label><input id="workExperience-1--companyName" value="Contoso"></div>
+  <div class="row"><label for="workExperience-1--location">Location</label><input id="workExperience-1--location" value="Seattle, WA"></div>
+  <div class="row"><label for="workExperience-1--roleDescription">Role Description</label><textarea id="workExperience-1--roleDescription" rows="6">Built a dashboard that cut manual triage
+time by 60%.
+• Wrote tests for the billing service.
+Projects
+Northwind App | Python, React</textarea></div>
+
+  <h3>Work Experience 2</h3>
+  <div class="row"><label for="workExperience-2--jobTitle">Job Title</label><input id="workExperience-2--jobTitle" value="Research Assistant"></div>
+  <div class="row"><label for="workExperience-2--companyName">Company</label><input id="workExperience-2--companyName" value="Fabrikam Research Lab Springfield, IL"></div>
+  <div class="row"><label for="workExperience-2--location">Location</label><input id="workExperience-2--location" value="Springfield, IL"></div>
+
+  <h3>Work Experience 3</h3>
+  <div class="row"><label for="workExperience-3--jobTitle">Job Title</label><input id="workExperience-3--jobTitle" value="Volunteer Tutor"></div>
+  <div class="row"><label for="workExperience-3--companyName">Company</label><input id="workExperience-3--companyName" value="Northwind Library Pacific Northwest"></div>
+  <div class="row"><label for="workExperience-3--location">Location</label><input id="workExperience-3--location"></div>
+</form>
+
+<script type="application/json" id="expected">
+{
+  "profile": { "firstName": "Alex Jordan" },
+  "values": {
+    "#legalName--firstName": "Alex Jordan",
+    "#legalName--middleName": "",
+    "#legalName--lastName": "Johnson",
+    "#phoneNumber--phoneNumber": "1230000000",
+    "#workExperience-1--companyName": "Contoso",
+    "#workExperience-1--roleDescription": "• Built a dashboard that cut manual triage time by 60%.\n• Wrote tests for the billing service.",
+    "#workExperience-2--companyName": "Fabrikam Research Lab Springfield, IL",
+    "#workExperience-3--companyName": "Northwind Library Pacific Northwest"
+  },
+  "tidied": ["First Name", "Middle Name", "Phone Number", "Role Description"],
+  "left": ["ends with this entry's location", "beside an empty Location"]
+}
+</script>
+</body>
+</html>

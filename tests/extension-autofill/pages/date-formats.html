@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Date formats</title>
+<link rel="stylesheet" href="test-page.css">
+</head>
+<body>
+<!-- Tests: dates written the way each box asks. A box whose placeholder is a format ("MM/DD/YYYY", "MM/YYYY") gets
+     that format; date and month inputs get ISO dates; one box per part ("MM", "DD", "YYYY", as on Paycom) gets each
+     part in digits, and the day box is left, since the profile has only the month and year. -->
+<h1>Fabrikam: Availability</h1>
+<form>
+  <div class="row"><label for="start">Earliest start date</label><input id="start" placeholder="MM/DD/YYYY"></div>
+  <div class="row"><label for="until">Available until</label><input id="until" type="date"></div>
+  <div class="row"><label for="grad-month">Expected graduation date</label><input id="grad-month" type="month"></div>
+  <div class="row"><label for="grad-masked">Graduation date</label><input id="grad-masked" placeholder="MM/YYYY"></div>
+  <div class="row">
+    <input id="grad-mm" placeholder="MM" aria-label="Graduation Date - Month" style="width:40px">
+    <input id="grad-dd" placeholder="DD" aria-label="Graduation Date - Day" style="width:40px">
+    <input id="grad-yyyy" placeholder="YYYY" aria-label="Graduation Date - Year" style="width:60px">
+  </div>
+</form>
+
+<script type="application/json" id="expected">
+{
+  "values": {
+    "#start": "06/10/2027",
+    "#until": "2027-09-20",
+    "#grad-month": "2030-06",
+    "#grad-masked": "06/2030",
+    "#grad-mm": "06",
+    "#grad-dd": "",
+    "#grad-yyyy": "2030"
+  },
+  "left": ["Graduation Date - Day"]
+}
+</script>
+</body>
+</html>

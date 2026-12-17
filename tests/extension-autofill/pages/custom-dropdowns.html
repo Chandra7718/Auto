@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Custom dropdowns</title>
+<link rel="stylesheet" href="test-page.css">
+</head>
+<body>
+<!-- Tests: dropdowns that sites draw themselves, opened and picked the way a person would. A searchable combobox
+     (role="combobox" naming its list, like React-Select on Greenhouse); Workday's "Select One" buttons, whose list
+     appears elsewhere on the page, including an Application Question that names its question only in the
+     fieldset's legend; Yes/No buttons drawn as role="radio" (Rippling, Oracle); and a dropdown that already shows a
+     choice, which is never changed. The small script at the end makes them behave like the real ones. -->
+<h1>Contoso: Application questions</h1>
+<form>
+  <div class="row"><label id="school-label">School *</label>
+    <div class="combo" data-list="school-options"><span class="shown">Select...</span><input role="combobox" aria-labelledby="school-label" aria-controls="school-options" aria-expanded="false" autocomplete="off"></div>
+    <ul class="options" role="listbox" id="school-options" hidden>
+      <li role="option">Contoso College</li><li role="option">Northwind University</li><li role="option">Fabrikam Institute of Technology</li></ul></div>
+
+  <div class="row"><label id="residence-label">Country of residence</label>
+    <div class="combo" data-list="residence-options"><span class="shown">Canada</span><input role="combobox" aria-labelledby="residence-label" aria-controls="residence-options" aria-expanded="false" autocomplete="off"></div>
+    <ul class="options" role="listbox" id="residence-options" hidden>
+      <li role="option">Canada</li><li role="option">United States</li></ul></div>
+
+  <div class="row"><label>Country *</label>
+    <button type="button" class="wd-button" id="country-button" aria-haspopup="listbox" aria-label="Country Select One Required" data-options="Canada|United States of America|Mexico">Select One</button></div>
+
+  <fieldset><legend>Will you now or in the future require sponsorship for employment visa status?</legend>
+    <button type="button" class="wd-button" id="sponsor-button" aria-haspopup="listbox" aria-label="Select One Required" data-options="Yes|No">Select One</button></fieldset>
+
+  <div class="row" role="radiogroup" aria-labelledby="adult-q"><span id="adult-q">Are you at least 18 years of age?</span><br>
+    <button type="button" class="pill" role="radio" aria-checked="false" id="adult-yes">Yes</button><button type="button" class="pill" role="radio" aria-checked="false" id="adult-no">No</button></div>
+</form>
+
+<script>
+  // Comboboxes: a press on the box opens its list, typing filters it, a press on an option picks it.
+  for (const box of document.querySelectorAll('.combo')) {
+    const list = document.getElementById(box.dataset.list);
+    const input = box.querySelector('input');
+    const open = () => { list.hidden = false; input.setAttribute('aria-expanded', 'true'); };
+    const close = () => { list.hidden = true; input.setAttribute('aria-expanded', 'false'); };
+    box.addEventListener('mousedown', open);
+    input.addEventListener('keydown', (e) => { if (e.key === 'ArrowDown') open(); if (e.key === 'Escape') close(); });
+    input.addEventListener('input', () => {
+      open();
+      for (const o of list.children) o.hidden = !o.textContent.toLowerCase().includes(input.value.toLowerCase());
+    });
+    for (const o of list.children) o.addEventListener('click', () => {
+      box.querySelector('.shown').textContent = o.textContent;
+      input.value = '';
+      for (const x of list.children) x.hidden = false;
+      close();
+    });
+  }
+  // Workday's list buttons: the list is drawn at the end of the page, and a pick puts the choice in the button.
+  for (const button of document.querySelectorAll('.wd-button')) {
+    button.addEventListener('click', () => {
+      const list = document.createElement('ul');
+      list.className = 'options';
+      list.setAttribute('role', 'listbox');
+      for (const text of button.dataset.options.split('|')) {
+        const o = document.createElement('li');
+        o.setAttribute('role', 'option');
+        o.textContent = text;
+        o.addEventListener('click', () => {
+          button.textContent = text;
+          button.setAttribute('aria-label', button.getAttribute('aria-label').replace('Select One', text));
+          list.remove();
+        });
+        list.appendChild(o);
+      }
+      document.body.appendChild(list);
+    });
+    button.addEventListener('keydown', (e) => { if (e.key === 'Escape') document.querySelectorAll('body > ul[role=listbox]').forEach((l) => l.remove()); });
+  }
+  // Drawn Yes/No buttons.
+  for (const group of document.querySelectorAll('[role=radiogroup]')) {
+    for (const b of group.querySelectorAll('[role=radio]')) b.addEventListener('click', () => {
+      for (const x of group.querySelectorAll('[role=radio]')) x.setAttribute('aria-checked', String(x === b));
+    });
+  }
+</script>
+
+<script type="application/json" id="expected">
+{
+  "values": {
+    "text:[data-list=school-options] .shown": "Northwind University",
+    "text:[data-list=residence-options] .shown": "Canada",
+    "text:#country-button": "United States of America",
+    "text:#sponsor-button": "Yes",
+    "pressed:#adult-yes": true,
+    "pressed:#adult-no": false
+  },
+  "alreadyFilled": { "Country of residence": "Canada" }
+}
+</script>
+</body>
+</html>

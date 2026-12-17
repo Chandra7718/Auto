@@ -226,8 +226,9 @@
   const AUTH_RESTRICTED = /\brestrict(ed|ions?)\b|\btemporar\w*\b|\bfixed (time|term|period)\b|\blimited (time|period|duration)\b|\btime[- ]limited\b|\bwork permit\b|\bvisas?\b|\bead\b|\b(opt|cpt)\b|\bnot a citizen\b|\bnon-?citizen\b/;
   const AUTH_NEEDS = /\b(require|requires|need|needs|will need)\b[^,.]{0,30}\bsponsor\w*/;
   // The company's own note about visas in brackets doesn't make a work-authorization question one about sponsorship:
-  // Paycom's "Do you currently possess authorization to work in the United States? (Note: We do not sponsor visas)"
-  // was left, since any "sponsor" kept the work-authorization rule off. "Without sponsorship" still does.
+  // a Paycom screening question asking for authorization to work in the United States, followed by a bracketed note
+  // that the company doesn't sponsor visas, was left, since any "sponsor" kept the work-authorization rule off.
+  // "Without sponsorship" still does.
   const SPONSOR_NOTE = /\([^()]*\b(we|our|company|does not|do not|don't|cannot|can't|unable|will not|won't|not able)\b[^()]*\bsponsor\w*[^()]*\)/g;
   const SPONSOR_OUTSIDE_NOTE = { test: (t) => /\bsponsor\w*/.test(String(t).replace(SPONSOR_NOTE, ' ')) };
   // 'free' (unrestricted), 'held' (restricted), 'both' (can't tell) or null (says neither, a plain "Yes").

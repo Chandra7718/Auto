@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Taleo-style labels</title>
+<link rel="stylesheet" href="test-page.css">
+</head>
+<body>
+<!-- Tests: labels written the way Taleo's careersection forms write them, ending "required." or ". Required.", a phone
+     label that shows the format it takes ("999-999-9999"), and lists that start on "Not Specified", which is the
+     form's default, not an answer, so the profile's answer still goes in. -->
+<h1>Fabrikam: Personal information</h1>
+<form>
+  <div class="row"><label for="fn">First Name required.</label><input id="fn"></div>
+  <div class="row"><label for="ln">Last Name . Required.</label><input id="ln"></div>
+  <div class="row"><label for="em">Email Address required.</label><input id="em"></div>
+  <div class="row"><label for="cell">Cellular Number . 999-999-9999</label><input id="cell"></div>
+  <div class="row"><label for="st">State</label>
+    <select id="st"><option selected>Not Specified</option><option>California</option><option>Illinois</option></select></div>
+  <div class="row"><label for="zp">Zip/Postal Code . Required.</label><input id="zp"></div>
+</form>
+
+<script type="application/json" id="expected">
+{
+  "values": {
+    "#fn": "Alex",
+    "#ln": "Johnson",
+    "#em": "alex.johnson@example.com",
+    "#cell": "123-000-0000",
+    "#st": "Illinois",
+    "#zp": "62701"
+  }
+}
+</script>
+</body>
+</html>
