@@ -4,6 +4,9 @@ One version covers the extension and both Claude skills. Lines starting with "Ex
 
 ## Unreleased
 
+Nothing yet.
+
+## 1.1.24 - 2026-12-17
 - Postings that send you to another site to apply (some Eightfold and company career pages) open at the real form, and more closed postings are caught before a resume is tailored.
 - ChatGPT: a batch keeps all its tabs in one group and uses less of your plan's limit; the README's request now asks for Terra for filling.
 - Jobvite applications pass the check before Submit, and ChatGPT Submit batches skip postings that require a graduation date you don't meet.
