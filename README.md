@@ -90,9 +90,9 @@ To update, download the two ZIPs again and repeat step 2.
 
 Set up your folder as in [Start applying](#start-applying). In the ChatGPT app, start a new chat with access to your computer, choose the folder and ask:
 
-> Apply to 6 jobs fill all. You can share my tailored resumes, cover letters, contact details and profile answers with each employer, and answer their questions from my profile and resume.
+> Apply to 6 jobs fill all. You can share my tailored resumes, cover letters, contact details and profile answers with each employer, and answer their questions from my profile and resume. Use the newest Sol model for tailoring and the newest Terra model for filling and checks.
 
-Keep the second sentence, or ChatGPT's safety check stops before each upload and Submit. When it asks to use a job site, choose **Allow for this site**.
+Keep the last two sentences. Without the second, ChatGPT's safety check stops before each upload and Submit. Without the third, ChatGPT runs every step on the chat's model, since it changes models only when you ask. When it asks to use a job site, choose **Allow for this site**.
 
 ## Star history
 
