@@ -47,7 +47,7 @@ Two Claude skills and a Chrome extension that find postings, tailor a one-page r
 
 ## Your first batch
 
-Use **Opus 5.5 with medium effort** (Claude Code: `/model`, then `/effort medium`). Then ask:
+Use **Opus 5.6 with medium effort** (Claude Code: `/model`, then `/effort medium`). Then ask:
 
 > Apply to 6 jobs fill all
 
@@ -71,7 +71,13 @@ In Claude Code's auto mode, its safety check can block Claude from ticking agree
 ### Install for ChatGPT
 
 1. **Get the [ChatGPT desktop app](https://chatgpt.com/download/)** (the new app, not ChatGPT Classic) and sign in.
-2. **Add the two skills.** Download [internship-application.zip](https://github.com/pqthangv/AutoInternshipClaude/releases/latest/download/internship-application.zip) and [internship-tracker.zip](https://github.com/pqthangv/AutoInternshipClaude/releases/latest/download/internship-tracker.zip) with Chrome, then paste the line for your computer and press Enter:
+2. **Add the two skills**, either way:
+
+   **Ask ChatGPT (easiest).** Start a new chat with access to your computer and paste this. When it asks for permission, allow it.
+
+   > Install two skills for me. Download internship-application.zip and internship-tracker.zip from https://github.com/pqthangv/AutoInternshipClaude/releases/latest and unzip both into the .agents/skills folder in my home folder. Replace older copies if they're there.
+
+   **Or do it yourself.** Download [internship-application.zip](https://github.com/pqthangv/AutoInternshipClaude/releases/latest/download/internship-application.zip) and [internship-tracker.zip](https://github.com/pqthangv/AutoInternshipClaude/releases/latest/download/internship-tracker.zip) with Chrome, then paste the line for your computer and press Enter. It unzips both into ChatGPT's skills folder.
    - Windows, in **PowerShell** (Start menu):
      ```
      $s = "$HOME\.agents\skills"; New-Item -ItemType Directory -Force $s | Out-Null; Expand-Archive "$HOME\Downloads\internship-application.zip" $s -Force; Expand-Archive "$HOME\Downloads\internship-tracker.zip" $s -Force
@@ -80,11 +86,13 @@ In Claude Code's auto mode, its safety check can block Claude from ticking agree
      ```
      mkdir -p ~/.agents/skills && unzip -o ~/Downloads/internship-application.zip -d ~/.agents/skills && unzip -o ~/Downloads/internship-tracker.zip -d ~/.agents/skills
      ```
+
+   To check, start a new chat and ask "Which skills do I have?" Both names should be in the list.
 3. **Install [Python](https://www.python.org/downloads/).** On Windows, tick **Add python.exe to PATH**.
 4. **Connect ChatGPT to Chrome.** In the ChatGPT app, open **Settings → Computer Use**, pick **Chrome** and click **Install**. Then in Chrome, right-click the ChatGPT extension, choose **Manage extension** and turn on **Allow access to file URLs**, so it can attach your resume.
 5. **Add the AutoInternship extension** to the same Chrome, as in [Install](#install).
 
-To update, download the two ZIPs again and repeat step 2.
+To update, repeat step 2 (if you do it yourself, download the two ZIPs again first).
 
 ### Apply with ChatGPT
 
