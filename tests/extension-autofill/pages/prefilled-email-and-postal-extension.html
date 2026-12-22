@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Prefilled email and postal code extension</title>
+<link rel="stylesheet" href="test-page.css">
+</head>
+<body>
+<!-- Tests: an email the site read from the resume with letters missing gets a Check line (it's never overwritten), and one
+     that differs only in capitals doesn't; Oracle's "Postal Code Extension" doesn't get the ZIP; and "Yes" on a
+     relocation question picks "Yes, any location available" over "Yes, only Springfield" (Paylocity). -->
+<h1>Northwind Labs: Apply</h1>
+<form>
+  <div class="row"><label for="email">Email Address *</label><input id="email" type="email" value="alex.jhnson@example.com"></div>
+  <div class="row"><label for="email-again">Confirm your email</label><input id="email-again" type="email" value="Alex.Johnson@example.com"></div>
+  <div class="row"><label for="postalCode-7">Postal Code *</label><input id="postalCode-7"></div>
+  <div class="row"><label for="postalCode-8">Postal Code Extension</label><input id="postalCode-8"></div>
+  <fieldset><legend>Are you open to relocation?</legend>
+    <label class="inline"><input type="radio" name="relocate" value="only"> Yes, only Springfield</label>
+    <label class="inline"><input type="radio" name="relocate" value="any"> Yes, any location available</label>
+    <label class="inline"><input type="radio" name="relocate" value="no"> No</label></fieldset>
+</form>
+
+<script type="application/json" id="expected">
+{
+  "values": {
+    "#email": "alex.jhnson@example.com",
+    "#email-again": "Alex.Johnson@example.com",
+    "#postalCode-7": "62701",
+    "#postalCode-8": "",
+    "radio:relocate": "any"
+  },
+  "check": ["Email Address"],
+  "left": ["Postal Code Extension"]
+}
+</script>
+</body>
+</html>

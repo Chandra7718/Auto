@@ -329,21 +329,29 @@
   // the same plain labels. So on iCIMS's own profile boxes, only its Address ones are yours.
   const ICIMS_FIELD = /ProfileFields\./;
   const ICIMS_ADDRESS = /PersonProfileFields\.Address/;
+  // SuccessFactors' boxes say it nowhere either ("City", "Country" and "State/Province" beside "Company Name", with
+  // numbers for ids): only the heading of the section they're in does ("Previous Employment", "Education"). A job's
+  // City and Country got your home ones.
+  const SF_ENTRIES = /\b(employment|work|job|professional) (experience|history)\b|\b(previous|prior|past) (employment|employers?|jobs?|positions?|experience)\b|\beducation\b/;
   function inEntry(label, hints, el) {
     const name = el.getAttribute('name') || el.id || '';
     if (ICIMS_FIELD.test(name)) return !ICIMS_ADDRESS.test(name);
+    const section = el.closest('.rcmFormSection');
+    const title = section && section.querySelector('.rcmFormSectionTitle');
+    if (title && SF_ENTRIES.test(norm(title.textContent))) return true; // textContent: the words are in a button
     return ENTRY_LABEL.test(label || '') || hints.some((h) => ENTRY_HINT.test(h));
   }
 
   // Order matters: the first rule that matches a field wins.
-  // name: true marks your own name, which the report checks against what the site already put there.
+  // name: true marks your own name, which the report checks against what the site already put there; same: true
+  // does that for a box that isn't a name (your email).
   const RULES = [
     { re: BOTH_NAMES, max: 60, not: NOT_OWN_NAME, name: true, value: bothNames },
     { re: /\bprefer\w* (first )?name\b|\bnick ?name\b|\bgoes by\b|\bknown as\b/, max: 60, not: NOT_SELF, name: true, value: (p) => p.preferredName || p.firstName },
     { re: /\bfirst ?name\b|\bgiven ?name\b|\bforename\b/, ac: ['given-name'], max: 60, not: NOT_OWN_NAME, name: true, value: (p) => p.firstName },
     { re: /\blast ?name\b|\bsurname\b|\bfamily ?name\b/, ac: ['family-name'], max: 60, not: NOT_OWN_NAME, name: true, value: (p) => p.lastName },
     { re: /^(your |full |legal |candidate |applicant )?(full )?(legal )?name$/, ac: ['name'], max: 40, not: NOT_OWN_NAME, name: true, value: (p) => [p.firstName, p.lastName].filter(Boolean).join(' ') },
-    { re: /\be[ -]?mail\b/, ac: ['email'], type: 'email', max: 80, not: NOT_SELF, value: (p) => p.email },
+    { re: /\be[ -]?mail\b/, ac: ['email'], type: 'email', max: 80, not: NOT_SELF, same: true, value: (p) => p.email },
     { re: /\b(phone|mobile|cell|cellular|telephone)\b/, ac: ['tel', 'tel-national'], type: 'tel', max: 60, not: NOT_PHONE, value: phoneValue },
     { re: /\blinked ?in\b/, max: 100, url: true, value: (p) => p.linkedin },
     { re: /\bgit ?hub\b/, max: 100, url: true, value: (p) => p.github },
@@ -351,11 +359,15 @@
     { re: /^(current |your |home )?location$|\bwhere are you (currently )?(located|based)\b|^city,? state\b|^current (city|location)\b|^location \(city\)$|^based in\b/, max: 60, home: true, value: loc },
     { re: /\bcity\b|\btown\b/, ac: ['address-level2'], max: 40, not: /\b(desired|prefer\w*|relocat\w*|birth)\b/, home: true, value: (p) => p.city },
     // "Address State / Province" on SuccessFactors
-    // "State / Territory" on Paycom
-    { re: /^(address )?(state|province|region)$|^(address )?state ?(\/|or) ?(province|territory)$|^state of residence$/, hint: /\b(state|province|region)$/, ac: ['address-level1'], max: 40, home: true, value: (p) => p.state },
-    { re: /\bzip\b|\bpostal\b|\bpost ?code\b/, ac: ['postal-code'], max: 40, home: true, value: (p) => p.postalCode },
+    // "State / Territory" on Paycom, "State / Province / County" on SuccessFactors
+    { re: /^(address )?(state|province|region)$|^(address )?state( ?(\/|or|,) ?(province|territory|county|region)){1,3}$|^state of residence$/, hint: /\b(state|province|region)$/, ac: ['address-level1'], max: 40, home: true, value: (p) => p.state },
+    // Not Oracle's "Postal Code Extension" (the four digits after a ZIP), which got the ZIP itself. Tested on the label
+    // alone: "extension" can turn up in a box's id.
+    { re: /\bzip\b|\bpostal\b|\bpost ?code\b/, ac: ['postal-code'], max: 40, home: true, only: (l) => !/\b(extension|ext|plus ?4)\b|\+ ?4/.test(l), value: (p) => p.postalCode },
     // Not where you were born or your nationality: Rippling's "What is the Country of your birth?" got the home country.
-    { re: /\bcountry\b/, ac: ['country', 'country-name'], max: 40, not: /\b(code|phone|dial|citizen\w*|authori\w*|visa|which countr\w*|other countr\w*|birth|born|nationality)\b/, home: true, value: (p) => p.country },
+    // Nor a numbered one: a SuccessFactors form lists the countries you're a citizen of as "Country 1:" to "Country 3:".
+    // Tested on the label alone, since Oracle numbers its boxes' ids ("country-19").
+    { re: /\bcountry\b/, only: (l) => !/\bcountry ?#? ?\d/.test(l), ac: ['country', 'country-name'], max: 40, not: /\b(code|phone|dial|citizen\w*|authori\w*|visa|which countr\w*|other countr\w*|birth|born|nationality)\b/, home: true, value: (p) => p.country },
     // The phone's country code as a list of countries ("United States (+1)"; SuccessFactors' required
     // "Country/Region Code"). Lists only: a text box there wants digits.
     { re: /\b(country|region)\b[^?]{0,15}\b(dial(l?ing)? )?code\b|\bdial(l?ing)? code\b/, max: 40, not: /\b(postal|zip|post)\b/, home: true, kinds: ['select'], value: (p) => p.country },
@@ -571,12 +583,14 @@
     // Adds a piece of label text unless another piece already says it (Workday repeats the <label> text
     // in aria-label, which would read "Degree Degree"). Of two overlapping pieces, the longer one stays.
     const words = (s) => ` ${s.replace(/[^a-z0-9]+/g, ' ').trim()} `; // whole words, so "State" isn't inside "United States"
-    const add = (t) => {
+    // SuccessFactors puts a label's formatting into aria-label as code ('<font face="Arial">Typed Signature:</font>').
+    const add = (text) => {
+      const t = text.replace(/<\/?[a-z][^<>]*>/gi, ' ').replace(/\s+/g, ' ').trim();
       const n = norm(t);
       if (!n) return;
       const i = parts.findIndex((x) => words(norm(x)).includes(words(n)) || words(n).includes(words(norm(x))));
-      if (i < 0) parts.push(t.trim());
-      else if (n.length > norm(parts[i]).length) parts[i] = t.trim();
+      if (i < 0) parts.push(t);
+      else if (n.length > norm(parts[i]).length) parts[i] = t;
     };
     try { if (el.labels) for (const l of el.labels) add(cleanText(l)); } catch (_) { /* some inputs throw */ }
     const aria = el.getAttribute('aria-label');
@@ -708,6 +722,8 @@
   // (applytojob.com) starts its citizenship list on "No answer" (value 0), which also read as an answer given.
   const isPlaceholderOpt = (text, val) => !String(text).trim() || val === '' || /^(select|choose|please select|--|—|none selected|no selection$|no answer$)/i.test(String(text).trim());
 
+  const NO_SELECTION = /^no selection$/i; // SuccessFactors' "nothing chosen", a choice of its own in its radio groups
+
   const optionScore = (o, wants) => Math.max(...wants.map((w) => Math.max(sim(w, norm(o.text)), sim(w, norm(o.val)))));
 
   // True when another option, worded differently, matches the answer exactly as well as the one picked
@@ -719,15 +735,23 @@
     return s < 1 && options.some((o) => o !== pick && !isPlaceholderOpt(o.text, o.val) && norm(o.text) !== norm(pick.text) && optionScore(o, wants) === s);
   }
 
+  // A school list can hold a university's own schools ("Northwind University Law School") and not the university under
+  // the profile's spelling; the law school then matched best and was picked. True for an option naming one your answer doesn't.
+  const SCHOOL_WITHIN = /\b(school of|(law|medical|dental|nursing|graduate|business|divinity) school|(college|school) of (law|medicine|dentistry|nursing|pharmacy|business)|online|extension)\b/g;
+  const anotherSchool = (text, answer) => (norm(text).match(SCHOOL_WITHIN) || []).some((w) => !norm(answer).includes(w));
+
   // options: [{ text, val, ...anything }] → best option or null
   function pickOption(options, res) {
-    if (res.pick) return res.pick(options.filter((o) => !/^no selection$/i.test(String(o.text).trim()))); // self-identification answers bring their own matching
-    const opts = options.filter((o) => !isPlaceholderOpt(o.text, o.val));
+    if (res.pick) return res.pick(options.filter((o) => !NO_SELECTION.test(String(o.text).trim()))); // self-identification answers bring their own matching
+    let opts = options.filter((o) => !isPlaceholderOpt(o.text, o.val));
     if (res.yesno) {
       if (res.yesno === 'yes' && res.rule && res.rule.auth) return authYes(opts, res.temp, res.details);
       const want = res.yesno === 'yes' ? /^yes\b/ : /^no\b/;
-      return opts.find((o) => want.test(norm(o.text))) || null;
+      // "Yes, only Springfield" says more than your Yes when "Yes, any location" is offered too (Paylocity's relocation).
+      const same = opts.filter((o) => want.test(norm(o.text)));
+      return same.find((o) => !/\bonly\b/.test(norm(o.text))) || same[0] || null;
     }
+    if (res.rule && res.rule.key === 'edu.school') opts = opts.filter((o) => !anotherSchool(o.text, res.value));
     const wants = variants(res.value, !res.rule || res.rule.degree);
     let best = null; let score = 0;
     for (const o of opts) {
@@ -796,7 +820,14 @@
   }
   // When several match, the longest phrase wins: it's the most specific ("gpa 3.0 or higher" = Yes over
   // "cumulative gpa" = 4.0 for "Is your cumulative GPA 3.0 or higher?").
+  // "How did you hear about us?" is also asked as "Please tell us how you heard about this position", "How did you learn
+  // about this position?" and "How did you find out about us?". Read as the usual wording when no answer matches as it stands.
+  const HEARD = /\bhow (?:did you|have you|you)(?: first)? (?:hear|heard|(?:learn|learned|learnt|find out|found out)(?= (?:about|of) (?:us|this|our|the (?:job|role|position|opening|opportunity|company|internship|program))\b))\b/g;
   function savedAnswer(p, label) {
+    const usual = label.replace(HEARD, 'how did you hear');
+    return savedMatch(p, label) || (usual !== label ? savedMatch(p, usual) : null);
+  }
+  function savedMatch(p, label) {
     let best = null;
     let len = 0;
     for (const sa of p.savedAnswers || []) {
@@ -1124,6 +1155,12 @@
     return n >= 1 && n <= 31 ? String(n).padStart(2, '0') : false;
   }
 
+  // A box of SAP's date picker (SuccessFactors), which sits in the shadow root of a <ui5-date-picker-...> element.
+  function inSapPicker(el) {
+    for (let host = el.getRootNode().host; host; host = host.getRootNode().host) if (/^UI5-DATE/i.test(host.tagName)) return true;
+    return false;
+  }
+
   // "June 1, 2027" → 2027-06-01 for date inputs; "May 2028" → 2028-05 for month inputs.
   // A date input only gets a value that includes a day, so the day is never guessed.
   function toISODate(v, type) {
@@ -1195,7 +1232,11 @@
       const part = partValue(v, el.placeholder);
       if (part === false) return false;
       if (part) v = part;
-      else { const d = maskedDate(v, el.placeholder); if (d) { v = d; res.typed = d; } } // res.typed: for retypeQuietly()
+      else {
+        const d = maskedDate(v, el.placeholder);
+        if (d) { v = d; res.typed = d; } // res.typed: for retypeQuietly()
+        else if (inSapPicker(el)) return false; // it takes only a whole date, so a graduation month is left
+      }
     }
     if ((t === 'url' || (res.rule && res.rule.url)) && !/^https?:\/\//i.test(v)) v = 'https://' + v.replace(/^\/+/, '');
     if (el.maxLength > 0 && v.length > el.maxLength) return false;
@@ -1544,10 +1585,11 @@
   //                    [{ label, was, now }]                   Workday's phone box, digits only (tidyPhone), or
   //                                                             its first and middle name boxes (tidyWorkdayName)
   //
-  // profile is set when a name box holds something other than your profile's name. Sites' resume parsers
+  // profile is set when a name or email box holds something other than your profile's. Sites' resume parsers
   // often split a two-word first name ("Mei Ling Chen" → first "Mei", last "Ling Chen"), and the fill never
-  // overwrites, so the report flags these for Claude rather than leaving it to compare every value. Only
-  // names: other values (phone formats, school names) differ harmlessly too often.
+  // overwrites, so the report flags these for Claude rather than leaving it to compare every value. Paylocity's
+  // parser once read the email with letters missing. Only names and the email: other values (phone formats, school
+  // names) differ harmlessly too often.
   // "Nguyễn" and "NGUYEN" match "Nguyen". đ is its own letter, not d plus an accent, so it's swapped by hand.
   const fold = (s) => norm(s).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd');
   function notePrefilled(stats, label, value, expected) {
@@ -2128,7 +2170,7 @@
     const raw = groupQuestion(radios, box);
     const options = radios.map((r) => ({ el: r, text: optionLabel(r), val: r.value }));
     // SuccessFactors ticks a "No Selection" choice in its gender question beforehand: that's no answer yet.
-    const checked = options.find((o) => o.el.checked && !/^no selection$/i.test(String(o.text).trim()));
+    const checked = options.find((o) => o.el.checked && !NO_SELECTION.test(String(o.text).trim()));
     if (checked) { notePrefilled(stats, raw, checked.text); return; } // never overwrite
     const q = norm(raw);
     // With no question found, the choices can still say what it is: JazzHR's disability form puts "Please check
@@ -2161,7 +2203,10 @@
     }
     return out;
   }
-  const pillText = (b) => [b.textContent, b.getAttribute('aria-label'), b.getAttribute('label'), b.shadowRoot && cleanText(b.shadowRoot)]
+  // SuccessFactors draws each choice as an empty <span role="radio"> whose words are in a label beside it, named by
+  // aria-labelledby: every such question was left with no choices listed, or "already filled" with nothing.
+  const namedBy = (b) => (b.getAttribute('aria-labelledby') || '').split(/\s+/).map((id) => (id ? cleanText(byId(b, id)) : '')).join(' ');
+  const pillText = (b) => [b.textContent, b.getAttribute('aria-label'), b.getAttribute('label'), namedBy(b), b.shadowRoot && cleanText(b.shadowRoot)]
     .map((t) => (t || '').replace(/\s+/g, ' ').trim()).find(Boolean) || '';
 
   async function fillPillGroup(group, p, counters, stats) {
@@ -2170,7 +2215,7 @@
     if (!list.length || !isVisible(group) || group.hasAttribute(MARK)) return;
     const raw = groupQuestion(list, group);
     const options = list.map((b, i) => ({ el: b, i, text: pillText(b), val: null }));
-    const on = options.find((o) => o.el.getAttribute('aria-checked') === 'true');
+    const on = options.find((o) => o.el.getAttribute('aria-checked') === 'true' && !NO_SELECTION.test(o.text));
     if (on) { notePrefilled(stats, raw, on.text); return; } // never overwrite
     const q = norm(raw);
     const res = q ? answerFor(p, groupAsk(q, options), [], list[0], 'radio', counters) : null;
@@ -2260,12 +2305,26 @@
     noteLeft(box, stats, raw, 'file', { required: isRequired(el, raw) });
   }
 
+  /* ---------- Closed sections ---------- */
+
+  // SuccessFactors' form for someone signed in is a row of sections, all but the first closed. A closed section's fields
+  // are on the page but hidden, so the fill skipped them all: "filled 0, left 0", and Claude filled the form by hand.
+  // Its "Expand all sections" link only swaps each section's class. The section headings are never pressed: they are
+  // submit buttons, and where the site's own script doesn't catch the click, one sends the form.
+  async function openSections() {
+    const closed = () => document.querySelector('.rcmFormSectionContent.sectionContentClosed');
+    const all = document.querySelector('a[role="button"][id$=":_expandAllSections"]:not([href])');
+    if (!all || !closed()) return;
+    press(all);
+    await waitFor(() => !closed(), 2000);
+  }
+
   /* ---------- Main ---------- */
 
   // opts.skipResume: don't attach the stored resume (set when Claude asks through the bridge).
   // Returns { filled, left, resume, fields, prefilled, todo }; see "Report" above.
   // It fills only what's on the page now. On multi-step forms (Workday's "Save and Continue" pages) run it
-  // again on each step; it never clicks Continue or Submit itself.
+  // again on each step; it never clicks Continue or Submit itself. The one link it presses opens closed sections.
   async function fill(opts = {}) {
     let data = {};
     // The Fill button never attaches the stored resume, so don't load it: it's a base64 PDF that can run to
@@ -2276,6 +2335,7 @@
     const resume = opts.skipResume ? null : data.resume || null;
 
     clearMarks();
+    await openSections();
     // saved: how many saved answers the extension has. Claude adds new ones to profile.json, which reaches the
     // extension only when you restore it from that backup; the count in the report shows when that was missed.
     const stats = { filled: 0, left: 0, resume: null, fields: [], prefilled: [], todo: [], tidied: [], saved: (p.savedAnswers || []).length };
@@ -2392,7 +2452,7 @@
       // Taleo's stray email (tidyStrayEmail): emptied, then the box is treated like any empty one below.
       if (TALEO && kind !== 'select' && hasValue(el)) tidyStrayEmail(el, raw, label, p, stats);
       if (hasValue(el)) { // never overwrite (Workday's copied work descriptions, phone format, first name and Taleo's stray email aside)
-        notePrefilled(stats, raw, kind === 'select' ? el.options[el.selectedIndex].text : el.value, res && res.rule && res.rule.name ? res.value : null);
+        notePrefilled(stats, raw, kind === 'select' ? el.options[el.selectedIndex].text : el.value, res && res.rule && (res.rule.name || res.rule.same) ? res.value : null);
         continue;
       }
       // A box that turns each entry into a tag on Enter ("Type a skill and press enter" on Paylocity) never sends

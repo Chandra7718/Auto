@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SuccessFactors form for someone signed in</title>
+<link rel="stylesheet" href="test-page.css">
+<style>
+  .sectionContentClosed { display: none; }
+  .radio { display: inline-block; width: 14px; height: 14px; border: 1px solid #888; }
+</style>
+</head>
+<body>
+<!-- Tests: SuccessFactors' form for someone signed in. Every section but the first is closed, which hides its fields: the
+     fill opens them with the "Expand all sections" link and never presses a section's heading, which is a submit
+     button. Then: a job's and a school's City and Country stay empty (the section's heading says what they are);
+     "Country 1" (citizenship) isn't your home country; "State / Province / County"; "how you heard" asked another way;
+     choices drawn as empty role="radio" spans named by aria-labelledby, one group starting on "No Selection"; a school
+     list that has only the university's law school; a label holding formatting code; and SAP's date box, which takes
+     only a whole date. -->
+<h1>Fabrikam: Data Intern</h1>
+<form id="form">
+  <a role="button" tabindex="0" id="10:_expandAllSections">Expand all sections</a>
+  <a role="button" tabindex="0" id="10:_collapseAllSections">Collapse all sections</a>
+
+  <div class="rcmFormSection"><h2 class="rcmFormSectionTitle"><button class="rcmFormSectionTopBar" aria-expanded="true"><span>My Documents</span></button></h2>
+    <div class="rcmFormSectionContent sectionContentOpen"><p>Add your documents here.</p></div></div>
+
+  <div class="rcmFormSection"><h2 class="rcmFormSectionTitle"><button class="rcmFormSectionTopBar" aria-expanded="false"><span>Profile Information</span></button></h2>
+    <div class="rcmFormSectionContent sectionContentClosed">
+      <div class="row"><label for="101:">First Name</label><input id="101:" name="firstName"></div>
+      <div class="row"><label for="102:">City</label><input id="102:" name="city"></div>
+      <div class="row"><label>Country</label><input class="rcmpaginatedselectinput" id="103:_input" role="combobox" aria-label="Country" aria-controls="103:_listSelect" placeholder="No Selection" data-options="Canada|United States"></div>
+      <div class="row"><label>State / Province / County</label><input class="rcmpaginatedselectinput" id="104:_input" role="combobox" aria-label="State / Province / County" aria-controls="104:_listSelect" placeholder="No Selection" data-options="Idaho|Illinois|Indiana"></div>
+      <div class="row"><label>Country 1:</label><input class="rcmpaginatedselectinput" id="105:_input" role="combobox" aria-label="Country 1:" aria-controls="105:_listSelect" placeholder="No Selection" data-options="Canada|United States"></div>
+    </div></div>
+
+  <div class="rcmFormSection"><h2 class="rcmFormSectionTitle"><button class="rcmFormSectionTopBar" aria-expanded="false"><span>Previous Employment</span></button></h2>
+    <div class="rcmFormSectionContent sectionContentClosed">
+      <div class="row"><label for="201:">Company Name</label><input id="201:" name="employer1"></div>
+      <div class="row"><label for="202:">City</label><input id="202:" name="custom202"></div>
+      <div class="row"><label>Country</label><input class="rcmpaginatedselectinput" id="203:_input" role="combobox" aria-label="Country" aria-controls="203:_listSelect" placeholder="No Selection" data-options="Canada|United States"></div>
+    </div></div>
+
+  <div class="rcmFormSection"><h2 class="rcmFormSectionTitle"><button class="rcmFormSectionTopBar" aria-expanded="false"><span>Education</span></button></h2>
+    <div class="rcmFormSectionContent sectionContentClosed">
+      <div class="row"><label>School</label><input class="rcmpaginatedselectinput" id="301:_input" role="combobox" aria-label="School" aria-controls="301:_listSelect" placeholder="No Selection" data-options="Contoso College|Northwind University Law School"></div>
+      <div class="row"><label for="302:">City</label><input id="302:" name="custom302"></div>
+      <div class="row"><label>Expected graduation date</label><ui5-date-picker-test id="graduation" accessible-name="Expected graduation date"></ui5-date-picker-test></div>
+    </div></div>
+
+  <div class="rcmFormSection"><h2 class="rcmFormSectionTitle"><button class="rcmFormSectionTopBar" aria-expanded="false"><span>Job-Specific Information</span></button></h2>
+    <div class="rcmFormSectionContent sectionContentClosed">
+      <div class="row"><label>Please tell us how you heard about this position.</label><input class="rcmpaginatedselectinput" id="401:_input" role="combobox" aria-label="Please tell us how you heard about this position." aria-controls="401:_listSelect" placeholder="No Selection" data-options="Career Fair|Job Board|Other"></div>
+      <div class="row"><label id="402:">Are you at least 18 years of age?</label>
+        <div role="radiogroup" aria-labelledby="402:"><span class="radio" role="radio" id="adult-yes" aria-checked="false" aria-labelledby="402:y" tabindex="0"></span><label id="402:y">Yes</label>
+          <span class="radio" role="radio" id="adult-no" aria-checked="false" aria-labelledby="402:n" tabindex="-1"></span><label id="402:n">No</label></div></div>
+      <div class="row"><label id="403:">Gender</label>
+        <div role="radiogroup" aria-labelledby="403:"><span class="radio" role="radio" id="gender-none" aria-checked="true" aria-labelledby="403:0" tabindex="0"></span><label id="403:0">No Selection</label>
+          <span class="radio" role="radio" id="gender-female" aria-checked="false" aria-labelledby="403:f" tabindex="-1"></span><label id="403:f">Female</label>
+          <span class="radio" role="radio" id="gender-male" aria-checked="false" aria-labelledby="403:m" tabindex="-1"></span><label id="403:m">Male</label></div></div>
+      <div class="row"><label id="404:">Can you work at our Springfield office four days a week?</label>
+        <div role="radiogroup" aria-labelledby="404:"><span class="radio" role="radio" id="office-yes" aria-checked="false" aria-labelledby="404:y" tabindex="0"></span><label id="404:y">Yes</label>
+          <span class="radio" role="radio" id="office-no" aria-checked="false" aria-labelledby="404:n" tabindex="-1"></span><label id="404:n">No</label></div></div>
+      <div class="row"><label for="405:">Typed Signature:</label><input id="405:" name="custom405" aria-label='<font face="Arial, sans-serif">Typed Signature:</font>'></div>
+    </div></div>
+</form>
+<p id="sent">not sent</p>
+
+<script>
+  // The headings are submit buttons, as on the real form: pressing one would send it.
+  document.getElementById('form').addEventListener('submit', (e) => { e.preventDefault(); document.getElementById('sent').textContent = 'sent'; });
+  const sections = (open) => {
+    for (const s of document.querySelectorAll('.rcmFormSection')) {
+      s.querySelector('.rcmFormSectionTopBar').setAttribute('aria-expanded', String(open));
+      const c = s.querySelector('.rcmFormSectionContent');
+      c.classList.toggle('sectionContentOpen', open);
+      c.classList.toggle('sectionContentClosed', !open);
+    }
+  };
+  document.getElementById('10:_expandAllSections').addEventListener('click', () => sections(true));
+  document.getElementById('10:_collapseAllSections').addEventListener('click', () => sections(false));
+
+  // The lists: a click on the box opens one, typing filters it (on key up), a click on an option picks it.
+  for (const input of document.querySelectorAll('.rcmpaginatedselectinput')) {
+    const listId = input.getAttribute('aria-controls');
+    const close = () => { const l = document.getElementById(listId); if (l) l.remove(); };
+    const draw = (typed) => {
+      close();
+      const list = document.createElement('ul');
+      list.id = listId;
+      list.className = 'options';
+      list.setAttribute('role', 'listbox');
+      const choices = ['No Selection', ...input.dataset.options.split('|')].filter((t) => t.toLowerCase().includes(typed.toLowerCase()));
+      for (const text of choices) {
+        const o = document.createElement('li');
+        o.setAttribute('role', 'option');
+        o.textContent = text;
+        o.addEventListener('click', () => { input.value = text === 'No Selection' ? '' : text; close(); });
+        list.appendChild(o);
+      }
+      input.after(list);
+    };
+    input.addEventListener('click', () => (document.getElementById(listId) ? close() : draw('')));
+    input.addEventListener('keyup', () => draw(input.value));
+    input.addEventListener('keydown', (e) => { if (e.key === 'Escape') { input.value = ''; close(); } });
+  }
+  for (const group of document.querySelectorAll('[role=radiogroup]')) {
+    for (const b of group.querySelectorAll('[role=radio]')) b.addEventListener('click', () => {
+      for (const x of group.querySelectorAll('[role=radio]')) x.setAttribute('aria-checked', String(x === b));
+    });
+  }
+  // SAP's date picker keeps its box in a shadow root.
+  customElements.define('ui5-date-picker-test', class extends HTMLElement {
+    connectedCallback() { this.attachShadow({ mode: 'open' }).innerHTML = '<input placeholder="MM/DD/YYYY" aria-label="Expected graduation date" style="width: 200px">'; }
+  });
+</script>
+
+<script type="application/json" id="expected">
+{
+  "values": {
+    "text:#sent": "not sent",
+    "[id='101:']": "Alex",
+    "[id='102:']": "Springfield",
+    "[id='103:_input']": "United States",
+    "[id='104:_input']": "Illinois",
+    "[id='105:_input']": "",
+    "[id='201:']": "Contoso",
+    "[id='202:']": "",
+    "[id='203:_input']": "",
+    "[id='301:_input']": "",
+    "[id='302:']": "",
+    "[id='401:_input']": "Job Board",
+    "pressed:#adult-yes": true,
+    "pressed:#gender-none": false,
+    "pressed:#gender-female": true,
+    "pressed:#office-yes": false,
+    "[id='405:']": ""
+  },
+  "left": ["Country 1", "School", "Expected graduation date", "Can you work at our Springfield office", "Typed Signature"],
+  "notLeft": ["font", "Gender", "State / Province / County"]
+}
+</script>
+</body>
+</html>
