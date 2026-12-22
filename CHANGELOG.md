@@ -3,6 +3,10 @@
 One version covers the extension and both Claude skills. Lines starting with "Extension:" are about the extension; the rest are about the skills. The Chrome Web Store gets a new extension only when it changed, so store versions can skip. Downloads: [releases](https://github.com/pqthangv/AutoInternshipClaude/releases).
 
 ## Unreleased
+
+Nothing yet.
+
+## 1.1.25 - 2026-12-21
 - Batches keep one Chrome tab per application, from reading the posting to submitting.
 - Batches no longer stop to ask when a profile answer differs from an earlier application.
 - Extension: fills SuccessFactors forms you're signed in to (closed sections, Yes/No choices), and no longer puts your home address on jobs or picks a university's law school.
