@@ -3,8 +3,9 @@
 One version covers the extension and both Claude skills. Lines starting with "Extension:" are about the extension; the rest are about the skills. The Chrome Web Store gets a new extension only when it changed, so store versions can skip. Downloads: [releases](https://github.com/pqthangv/AutoInternshipClaude/releases).
 
 ## Unreleased
-
-Nothing yet.
+- Batches keep one Chrome tab per application, from reading the posting to submitting.
+- Batches no longer stop to ask when a profile answer differs from an earlier application.
+- SuccessFactors forms: closed sections are opened before filling.
 
 ## 1.1.24 - 2026-12-17
 - Postings that send you to another site to apply (some Eightfold and company career pages) open at the real form, and more closed postings are caught before a resume is tailored.
